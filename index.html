@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16101e">
+<title>Piñas en Trinidad</title>
+<meta name="claude:search" content="Juego de peleas uno contra uno en pixel art, estilo arcade de los noventa. Se elige peleador, se personaliza la ropa y se pelea en mapas animados de Trinidad, Flores, con boosters que saltan. Se juega con teclado, joystick o pantalla táctil, solo o de a dos.">
+<meta name="description" content="Juego de peleas en pixel art en los lugares de Trinidad, Flores.">
+<style>
+html,body{margin:0;height:100%;background:#16101e;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{position:fixed;left:0;top:0;right:0;bottom:0}
+#marco{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden}   /* todo el juego va adentro; ajusta() le da el tamaño que se ve de verdad */
+#fondo{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:auto;pointer-events:none}
+#juego{position:absolute;left:0;top:0;image-rendering:pixelated;display:block;touch-action:none}
+#aviso{position:absolute;left:0;right:0;top:45%;margin:0;text-align:center;color:#f0e9da;font:16px monospace;pointer-events:none}
+/* telefono parado: el juego arriba y los botones abajo */
+#tactil{--b:74px;position:absolute;left:0;top:0;right:0;bottom:0;touch-action:none}
+#tactil[hidden]{display:none}
+#tactil.m0{--b:60px}#tactil.m2{--b:90px}
+#tactil.menu{top:calc(56px + var(--alto))}
+#tactil.menu #pausa{display:none}
+#base{position:absolute;left:calc(env(safe-area-inset-left) + 22px);top:calc(100% - var(--b)*1.75 - 22px - env(safe-area-inset-bottom));width:calc(var(--b)*1.75);height:calc(var(--b)*1.75);box-sizing:border-box;border:4px solid #16101e;background:#f0e9da38;border-radius:28%;opacity:.7;pointer-events:none}
+#base.on{opacity:1}
+#perilla{position:absolute;left:27%;top:27%;right:27%;bottom:27%;background:#f0e9dacc;border:4px solid #16101e;border-radius:28%;box-sizing:border-box}
+#botones{position:absolute;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 18px);width:calc(var(--b)*2.2);height:calc(var(--b)*2.05);pointer-events:none}
+#botones div{position:absolute;width:var(--b);height:var(--b);box-sizing:border-box;border:4px solid #16101e;border-radius:24%;display:grid;place-items:center;color:#fff;font:700 calc(var(--b)*.19)/1 ui-monospace,Consolas,monospace;text-shadow:0 2px #16101e;opacity:.82;box-shadow:inset 0 -6px #0004,inset 0 4px #fff5}
+#botones .on{opacity:1;transform:translateY(3px);box-shadow:inset 0 4px #0004}
+[data-a=pina]{left:0;bottom:0;background:#c9343a}
+[data-a=patada]{right:0;bottom:calc(var(--b)*.42);background:#e08a2e}
+[data-a=poder]{right:0;bottom:calc(var(--b)*1.5);background:#2f9aa8}
+[data-a=corre]{left:calc(var(--b)*.08);bottom:calc(var(--b)*2.15);background:#2f8f5b}
+#botones [hidden]{display:none}
+[data-a=cubre]{left:calc(var(--b)*.08);top:0;background:#3f68b8}
+#pausa{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 24px);width:48px;height:40px;background:#33234a;border:3px solid #f0e9da;border-radius:10px;box-sizing:border-box;opacity:.85;color:#fff;font:700 18px/34px monospace;text-align:center}
+#pausa::after{content:"II"}
+/* telefono acostado: los botones juntos donde cae el pulgar, escalonados y medio transparentes para ver la pelea */
+.acostado #tactil{--b:min(104px,var(--vw)*9,var(--vh)*19)}.acostado #tactil.m0{--b:min(84px,var(--vw)*7.4,var(--vh)*15.5)}.acostado #tactil.m2{--b:min(126px,var(--vw)*11,var(--vh)*21.2 - 4px)} /* crecen con la pantalla y nunca llegan a la barra de vida */
+.acostado #base{left:calc(env(safe-area-inset-left) + 14px);top:calc(100% - var(--b)*1.75 - 16px - env(safe-area-inset-bottom));opacity:.55}
+.acostado #botones{right:calc(env(safe-area-inset-right) + 12px);bottom:calc(env(safe-area-inset-bottom) + 12px);width:calc(var(--b)*2.12);height:calc(var(--b)*3.74)}
+.acostado #botones div{opacity:.66}
+.acostado #botones [data-a=pina]{left:0;right:auto;bottom:0}
+.acostado #botones [data-a=patada]{right:0;left:auto;bottom:calc(var(--b)*.5)}
+.acostado #botones [data-a=cubre]{left:0;right:auto;top:auto;bottom:calc(var(--b)*1.12)}
+.acostado #botones [data-a=corre]{right:0;left:auto;bottom:calc(var(--b)*1.62)}
+.acostado #botones [data-a=poder]{right:0;left:auto;bottom:calc(var(--b)*2.74)}
+.acostado #pausa{right:auto;left:calc(env(safe-area-inset-left) + 14px)}
+.acostado.justo #tactil #pausa{left:50%;right:auto;top:var(--reloj);margin-left:-22px;width:44px;height:34px;line-height:28px;font-size:15px}
+/* el poder se va llenando en el mismo boton y brilla cuando esta listo */
+#botones [data-a=poder]{background:linear-gradient(to top,#2f9aa8 var(--c,0%),#1d3f52 var(--c,0%))}
+#botones [data-a=poder].listo{opacity:1;border-color:#8fe6ff;box-shadow:0 0 0 3px #16101e,0 0 14px 4px #8fe6ff}
+.zurdo #base{left:auto;right:calc(env(safe-area-inset-right) + 14px)}
+.zurdo #botones{right:auto;left:calc(env(safe-area-inset-left) + 12px)}
+.acostado .zurdo #botones [data-a=pina],.acostado .zurdo #botones [data-a=cubre]{left:auto;right:0}
+.acostado .zurdo #botones [data-a=patada],.acostado .zurdo #botones [data-a=corre],.acostado .zurdo #botones [data-a=poder]{right:auto;left:0}
+.acostado .zurdo #pausa{left:auto;right:calc(env(safe-area-inset-right) + 14px)}
+/* con el telefono parado no se juega: hay que girarlo */
+#gira{position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:#33234a;color:#fff;text-align:center;font:700 17px/1.45 ui-monospace,Consolas,monospace;touch-action:none}
+body.gira #gira{display:flex}
+#gira b{font-size:25px;line-height:1.2;color:#ffd23f;text-shadow:0 3px #16101e}
+#gira i{display:block;width:74px;height:128px;box-sizing:border-box;border:7px solid #16101e;border-radius:14px;background:#3f68b8;box-shadow:0 0 0 4px #f0e9da;margin:18px auto;flex:none;animation:gira 2.4s steps(6) infinite}
+#gira b,#gira span,#gira small{display:block;width:100%;margin-top:20px;text-align:center}
+#gira small{font-size:14px;color:#c9b8dc}
+@keyframes gira{0%,15%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){#gira i{animation:none;transform:rotate(-90deg)}}
+</style>
+</head>
+<body>
+<div id="marco">
+<canvas id="fondo" width="32" height="18" aria-hidden="true"></canvas>
+<p id="aviso"></p>
+<canvas id="juego" width="384" height="216" aria-label="Piñas en Trinidad, juego de peleas"></canvas>
+<div id="tactil" hidden>
+  <div id="base"><div id="perilla"></div></div>
+  <div id="botones"><div data-a="cubre">CUBRE</div><div data-a="pina">PIÑA</div><div data-a="patada">PATADA</div><div data-a="corre">CORRE</div><div data-a="poder" hidden>CHIFLA</div></div>
+  <div id="pausa" role="button" aria-label="Pausa"></div>
+</div>
+<div id="gira" role="alert"><i></i><b>GIRÁ EL TELÉFONO</b><span>Para jugar, poné la pantalla horizontal.</span><small id="comogira"></small></div>
+</div>
+<script src="js/letras.js"></script>
+<script src="js/dibujo.js"></script>
+<script src="js/poses.js"></script>
+<script src="js/bici.js"></script>
+<script src="js/personajes.js"></script>
+<script src="js/mapas.js"></script>
+<script src="js/sonido.js"></script>
+<script src="js/pelea.js"></script>
+<script src="js/controles.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>
