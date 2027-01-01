@@ -155,4 +155,4 @@ const pOnline = {
     volver(() => this.atras()); pie({ menu: 'Flechas para moverte · Enter para elegir · Esc para volver', codigo: 'Escribí los cuatro números · Esc para volver', sala: 'Esc para cerrar la sala', espera: 'Esc para cambiar de peleador' }[this.e], { menu: 'Tocá para elegir', codigo: 'Tocá los cuatro números', sala: 'Volver cierra la sala', espera: 'Volver para cambiar de peleador' }[this.e]);
   }
 };
-if (/github\.io$/.test(location.hostname)) fetch(SERVIDOR + '/salud', { mode: 'no-cors' }).catch(() => { });   // lo va despertando mientras se mira el menu
+if (/(github\.io|xn--piasentrinidad-rnb\.com)$/.test(location.hostname)) fetch(SERVIDOR + '/salud', { mode: 'no-cors' }).catch(() => { });   // lo va despertando mientras se mira el menu

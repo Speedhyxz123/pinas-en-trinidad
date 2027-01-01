@@ -1,8 +1,8 @@
 // Salas del modo online. El servidor no juega: junta a dos personas por un codigo y pasa los botones de uno al otro.
 import { createServer } from 'node:http'; import { randomInt } from 'node:crypto'; import { Server } from 'socket.io';
 const PUERTO = +process.env.PORT || 3000, GRACIA = +process.env.GRACIA || 15000, OCIO = 10 * 60000, MAX_SALAS = 300;
-// desde donde se puede jugar: la pagina publica, la red de la casa y el archivo abierto directo ("null")
-const ORIGEN = /^(https:\/\/speedhyxz123\.github\.io|http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?|null|file:\/\/)$/;
+// desde donde se puede jugar: la pagina publica (xn--piasentrinidad-rnb.com es piñasentrinidad.com), la red de la casa y el archivo abierto directo ("null")
+const ORIGEN = /^(https:\/\/speedhyxz123\.github\.io|https?:\/\/(www\.)?xn--piasentrinidad-rnb\.com|http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?|null|file:\/\/)$/;
 
 const http = createServer((q, r) => { r.writeHead(q.url === '/' || q.url.startsWith('/salud') ? 200 : 404, { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }); r.end('Piñas en Trinidad: servidor listo'); });
 const io = new Server(http, { cors: { origin: (o, f) => f(null, !o || ORIGEN.test(o)) }, maxHttpBufferSize: 20000, pingInterval: 10000, pingTimeout: 8000, perMessageDeflate: false });
