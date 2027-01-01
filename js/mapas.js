@@ -63,10 +63,11 @@ class Pato {                                              // nadan en el estanqu
   }
 }
 
+function relojes(g) { const h = new Date(), m = h.getMinutes() / 60, H12 = (h.getHours() % 12 + m) / 12;  // los relojes dan la hora de verdad
+      for (const [x, y] of [[132, 70], [232, 70]]) { g.fillStyle = '#e4ecf4'; g.fillRect(x - 3, y - 3, 7, 7); g.fillStyle = '#16101e'; for (const [a, l] of [[m, 3], [H12, 2]]) for (let i = 0; i <= l; i++) g.fillRect(Math.round(x + Math.sin(a * 6.283) * i), Math.round(y - Math.cos(a * 6.283) * i), 1, 1); } }
 const MAPAS = [
   { id: 'plaza', nombre: 'LA PLAZA', dato: 'Frente a la iglesia', piso: 206, nubes: [[2, 8, 102, 30], [54, 68, 52, 14], [274, 28, 110, 36], [302, 82, 72, 16]], palomas: [203, 212], cuantas: 6,
-    encima(g) { const h = new Date(), m = h.getMinutes() / 60, H12 = (h.getHours() % 12 + m) / 12;  // los relojes dan la hora de verdad
-      for (const [x, y] of [[132, 70], [232, 70]]) { g.fillStyle = '#e4ecf4'; g.fillRect(x - 3, y - 3, 7, 7); g.fillStyle = '#16101e'; for (const [a, l] of [[m, 3], [H12, 2]]) for (let i = 0; i <= l; i++) g.fillRect(Math.round(x + Math.sin(a * 6.283) * i), Math.round(y - Math.cos(a * 6.283) * i), 1, 1); } } },
+    encima: relojes },
   { id: 'estacion', nombre: 'EL MUSEO', dato: 'Museo de Trinidad', piso: 196, nubes: [[8, 2, 102, 26], [8, 46, 58, 19], [272, 2, 88, 24], [338, 26, 42, 14]], palomas: [184, 197], cuantas: 5, hojas: [-20, W], nHojas: 5, colorHoja: ['#8fb52a', '#5f8f2c', '#c7d048'],
     encima(g, t) { if (t % 100 > 78) { g.fillStyle = '#123c3a'; g.fillRect(182 + (entero(t / 100) % 3) * 9, 135, 8, 4); } g.fillStyle = '#3fe0a0'; if (t % 60 < 30) { g.fillRect(187, 157, 6, 1); g.fillRect(203, 157, 6, 1); } } },
   { id: 'rotonda', nombre: 'LA ENTRADA', dato: 'Cuna de la amistad', piso: 205, nubes: [[11, 2, 97, 24], [280, 8, 100, 30], [270, 53, 40, 13]], autos: [130, 152, 357], nAutos: 2, hojas: [-20, W], nHojas: 3, colorHoja: ['#4f8f2c', '#8fb52a'],
@@ -77,15 +78,21 @@ const MAPAS = [
       const q = t % 260; if (q < 60) { const L = [[45, 95], [73, 108], [103, 98], [135, 106], [168, 60], [240, 44]], [x, y] = L[entero(q / 10)]; g.fillStyle = '#ffffff'; g.fillRect(x - 3, y, 7, 1); g.fillRect(x, y - 3, 1, 7); } } },
   { id: 'placita', nombre: 'PLACITA', dato: 'Las gradas rojas', piso: 205, nubes: [], palomas: [190, 211], cuantas: 5, hojas: [60, W], nHojas: 8, colorHoja: ['#5f8f2c', '#2f6a2a', '#8fb52a'] },
   { id: 'centenario', nombre: 'PARQUE CENTENARIO', dato: 'El puente sobre el estanque', piso: 206, nubes: [[203, 6, 79, 18], [285, 0, 79, 19]], hojas: [-20, W], nHojas: 9, colorHoja: ['#e8a92a', '#c98a1e', '#8f8f2a'], patos: [150, 159, 169] },
+  { id: 'artigas', arte: 'plaza', nombre: 'LA PLAZA DE ARTIGAS', dato: 'Ojo: Artigas tira el sable', escena: 'sable', piso: 206, nubes: [[2, 8, 102, 30], [54, 68, 52, 14], [274, 28, 110, 36], [302, 82, 72, 16]], palomas: [203, 212], cuantas: 6,
+    encima(g, t, j) { Artigas.dibuja(g, this, j); relojes(g); } },
+  { id: 'cuartel', nombre: 'EL CUARTEL', dato: 'Ojo: los cañones tiran', escena: 'bala', piso: 207, nubes: [[8, 2, 102, 26], [8, 46, 58, 19], [272, 2, 88, 24], [338, 26, 42, 14]], palomas: [200, 212], cuantas: 3, hojas: [-20, W], nHojas: 4, colorHoja: ['#8fb52a', '#5f8f2c', '#c7d048'],
+    encima(g, t, j) { Canon.dibuja(g, this, j); } },
+  { id: 'hotel', nombre: 'GRAN HOTEL FLORES', dato: 'Ojo: se derrumba con los golpes', escena: 'escombro', etapas: 6, piso: 207, nubes: [[8, 2, 102, 26], [8, 46, 58, 19], [272, 2, 88, 24], [338, 26, 42, 14]],
+    encima(g, t, j) { Hotel.dibuja(g, this, t, j); } },
 ];
 for (const m of MAPAS) {
-  m.img = { fondo: imagen(`mapas/${m.id}_fondo.png`), nubes: imagen(`mapas/${m.id}_nubes.png`), frente: imagen(`mapas/${m.id}_frente.png`) };
+  m.img = { fondo: imagen(`mapas/${m.arte || m.id}_fondo.png`), nubes: imagen(`mapas/${m.arte || m.id}_nubes.png`), frente: imagen(`mapas/${m.arte || m.id}_frente.png`) };
   if (m.bichos) m.img.bichos = imagen(`mapas/${m.id}_bichos.png`);
   m.t = 0; m.nub = m.nubes.map((c, i) => ({ c, x: c[0], v: .05 + (i % 3) * .025 }));
   m.vivos = [...(m.bichos || []).map(c => new Bicho(m, c)), ...(m.patos || []).map((y, i) => new Pato(m, y, i)), ...Array.from({ length: m.nAutos || 0 }, (_, i) => new Auto(m, i)), ...Array.from({ length: m.cuantas || 0 }, () => new Paloma(m)), ...Array.from({ length: m.nHojas || 0 }, () => new Hojita(m))];
   m.paso = (susto = []) => { m.t++; for (const n of m.nub) { n.x += n.v; if (n.x > W + 4) n.x = -n.c[2] - 4; } for (const v of m.vivos) v.paso(susto); };
-  m.dibuja = g => {
+  m.dibuja = function (g, j) {                            // j: la pelea, si hay una; los escenarios que se mueven la miran
     g.drawImage(m.img.fondo, 0, 0); for (const n of m.nub) g.drawImage(m.img.nubes, ...n.c, entero(n.x), n.c[1], n.c[2], n.c[3]);
-    g.drawImage(m.img.frente, 0, (entero(m.t / 9) % 8) * H, W, H, 0, 0, W, H); if (m.encima) m.encima(g, m.t); for (const v of m.vivos) v.dibuja(g);
+    g.drawImage(m.img.frente, 0, (m.etapas ? (j ? j.etapa : 0) : entero(m.t / 9) % 8) * H, W, H, 0, 0, W, H); if (m.encima) m.encima(g, m.t, j); for (const v of m.vivos) v.dibuja(g);
   };
 }

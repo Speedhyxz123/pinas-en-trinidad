@@ -28,7 +28,11 @@ const Sonido = {
       fuego: () => { R(700, .45, .8, 0, 'bandpass'); R(260, .5, .7, .04); }, pelota: () => { R(1500, .06, .9); T(260, 70, .14, .9, 'triangle'); }, timbre: () => { for (const t of [0, .13, .5, .63]) { T(2350, 2330, .22, .2, 'sine', t); T(3520, 3500, .16, .12, 'sine', t); } },
       pulpo: () => { T(90, 520, .3, .4, 'sawtooth'); T(520, 160, .25, .3, 'triangle', .26); [0, .07, .14].forEach(t => T(300, 900, .06, .2, 'sine', .3 + t)); },
       estira: () => { T(160, 700, .22, .35, 'triangle'); R(900, .2, .3, 0, 'bandpass'); }, atrapa: () => { R(600, .1, .8); T(700, 180, .22, .4, 'triangle'); T(240, 120, .3, .25, 'sine', .1); },
-      chifle: () => this.chiflido(),
+      chifle: () => this.chiflido(), aceite: () => { R(900, .2, .6, 0, 'bandpass'); R(5200, .5, .35, .08, 'highpass'); }, fritura: () => { R(4800, .7, .5, 0, 'highpass'); for (let i = 0; i < 6; i++) R(2600, .03, .4, .05 + i * .09, 'bandpass'); },
+      cotorra: () => { for (const [t, f] of [[0, 1900], [.13, 2300], [.27, 1700]]) { T(f, f * .55, .11, .22, 'sawtooth', t); T(f * 1.5, f * .8, .09, .1, 'square', t); } }, aletea: () => R(700, .07, .5, 0, 'bandpass'),
+      desenvaina: () => { R(6200, .22, .5, 0, 'highpass'); T(1800, 3200, .25, .14, 'triangle'); }, tirasable: () => { for (const t of [0, .12, .24, .36]) R(1700, .09, .5, t, 'bandpass'); }, clava: () => { R(3800, .05, .7, 0, 'highpass'); T(900, 860, .35, .25, 'triangle'); T(1370, 1330, .28, .14, 'sine'); T(150, 60, .1, .6, 'triangle'); },
+      mecha: () => { for (let i = 0; i < 8; i++) R(6500, .05, .25, i * .07, 'highpass'); }, canon: () => { R(380, .5, 1.3); T(95, 26, .5, 1.1, 'sine'); R(2200, .08, .8); }, silba: () => T(1500, 420, .7, .13, 'sine'), explota: () => { R(900, .16, 1.1); R(300, .65, 1.2, .03); T(120, 24, .55, 1, 'sine'); },
+      derrumbe: () => { R(260, 1.5, 1.1); T(60, 26, 1.2, .8, 'sine'); for (let i = 0; i < 9; i++) R(500 + i % 3 * 400, .12, .6, .1 + i * .13); }, cascote: () => { R(800, .14, .9); T(130, 50, .12, .6, 'triangle'); },
       mueve: () => T(620, 620, .035, .14), acepta: () => { T(520, 520, .05, .2); T(780, 780, .09, .2, 'square', .05); }, vuelve: () => T(400, 240, .1, .18),
       campana: () => { for (const f of [880, 1320, 2210]) T(f, f * .99, 1.1, .22, 'sine'); }, ko: () => { this.suena('fuerte'); T(700, 60, .9, .3, 'sawtooth', .05); }, gana: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => T(f, f, .16, .22, 'square', [0, .12, .24, .36, .54, .72][i])),
     })[n]?.();

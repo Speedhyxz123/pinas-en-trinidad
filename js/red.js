@@ -1,7 +1,7 @@
 // Modo online. El servidor (carpeta servidor/) solo junta a los dos por un codigo y pasa los botones; la pelea corre igual en las dos pantallas.
 // Cada uno ve lo suyo enseguida y adivina que el otro sigue apretando lo mismo. Cuando llega lo que apreto de verdad,
 // se vuelve a ese cuadro y se rehace (rollback). Por eso Pelea.paso no puede usar Math.random ni nada que cambie de un aparato a otro.
-const VERSION_RED = 1;                                   // subirlo cuando cambien golpes, poderes o reglas: los dos tienen que tener lo mismo
+const VERSION_RED = 2;                                   // subirlo cuando cambien golpes, poderes o reglas: los dos tienen que tener lo mismo
 const EN_CASA = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
 const SERVIDOR = EN_CASA ? `http://${location.hostname}:3000` : 'https://pinas-en-trinidad.onrender.com';
 const BITS = Object.keys(VACIO), aNumero = c => BITS.reduce((a, k, i) => a | (c[k] ? 1 << i : 0), 0), aBotones = n => Object.fromEntries(BITS.map((k, i) => [k, n >> i & 1]));
@@ -15,8 +15,8 @@ const sacaFoto = o => { const r = {}; for (const k in o) if (!FIJO.has(k)) r[k] 
 const poneFoto = (o, r) => { for (const k in o) if (!FIJO.has(k) && !(k in r)) delete o[k]; for (const k in r) o[k] = copiaDe(r[k]); };
 function huella(f) {                                     // un numero que resume la pelea: si difiere, las pantallas dejaron de coincidir
   let h = 7; const u = v => { h = Math.imul(h ^ (Math.round((+v || 0) * 1000) | 0), 16777619) >>> 0; };
-  u(f.s / 1000); for (const k of ['reloj', 'ft', 'pausa', 'prox', 'round']) u(f.j[k]); u(f.j.booster?.x); u(f.j.tiros.length);
-  for (const p of f.P) { for (const k of ['x', 'y', 'vx', 'vy', 'd', 'vida', 't', 'carga', 'forma', 'atur', 'ganados']) u(p[k]); for (const c of p.e) u(c.charCodeAt(0)); } return h;
+  u(f.s / 1000); for (const k of ['reloj', 'ft', 'pausa', 'prox', 'round']) u(f.j[k]); u(f.j.booster?.x); u(f.j.tiros.length); u(f.j.castigo); u(f.j.etapa); for (const q of f.j.peligros) { u(q.x); u(q.t); }
+  for (const p of f.P) { for (const k of ['x', 'y', 'vx', 'vy', 'd', 'vida', 't', 'carga', 'forma', 'atur', 'ganados', 'quema', 'hasta']) u(p[k]); for (const c of p.e) u(c.charCodeAt(0)); } return h;
 }
 
 class Partida {
