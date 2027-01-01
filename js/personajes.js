@@ -22,6 +22,8 @@ const PERSONAJES = [
     a: { piel: '#96603c', pelo: 'dos', peloColor: '#2a2024', barba: 'nada', gorro: 'nada', gorroColor: '#f0e9da', ropa: 'aceitada', ropa1: '#e4dccb', ropa2: '#c79a3e', pant: 'ancho', pantColor: '#4a4a62', calz: 'zapatos', calzColor: '#2f2a34', cuerpo: 'gordazo', panza: 1.22 } },
   { id: 'cotorrita', nombre: 'COTORRITA', frase: 'Cuando la ves, ya está atrás', vel: 1.2, fuerza: .94, vida: .96, alto: 66, poder: 'cotorra', poderTexto: 'Cotorra: vuela a tu espalda', boton: 'COTORRA',
     a: { piel: '#d9996a', pelo: 'corto', peloColor: '#3a2620', barba: 'nada', lisa: 1, boca: 'pico', gorro: 'alreves', gorroColor: '#c9343a', ropa: 'remera', ropa1: '#4aa83c', ropa2: '#f2c230', pant: 'short', pantColor: '#33557f', calz: 'zapatillas', calzColor: '#e6e0da', cuerpo: 'petiso', alto: .76, panza: .74, patas: .64 } },
+  { id: 'grillo', nombre: 'EL GRILLO', frase: 'Chiquito, pero mueve el piso', vel: 1.26, fuerza: 1.08, vida: 1.02, alto: 64, poder: 'grillo', poderTexto: 'Grillo: salta y tiembla el piso', boton: 'GRILLO',
+    a: { piel: '#dba27c', pelo: 'fade', peloColor: '#241f28', barba: 'nada', lisa: 1, medias: 1, gorro: 'nada', gorroColor: '#3fc1b9', ropa: 'astillas', ropa1: '#2c2a38', ropa2: '#3fc1b9', pant: 'short', pantColor: '#3fc1b9', calz: 'zapatillas', calzColor: '#f0ece4', cuerpo: 'finito', alto: .76, patas: .78 } },
 ];
 const TELAS = ['#f0e9da', '#b9b4c4', '#4c4a5c', '#26222e', '#c9343a', '#8c2f39', '#e0457f', '#e08a2e', '#f2c230', '#7fb83a', '#2f8f5b', '#3fc1c9', '#5f86c4', '#33557f', '#27305a', '#7d4fb0', '#8a5a3a', '#5a3d33', '#f26a1b'];
 // Lo que se puede cambiar en la pantalla de personalizar: [campo, titulo, valores, nombres]

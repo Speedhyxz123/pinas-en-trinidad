@@ -1,7 +1,7 @@
 // Modo online. El servidor (carpeta servidor/) solo junta a los dos por un codigo y pasa los botones; la pelea corre igual en las dos pantallas.
 // Cada uno ve lo suyo enseguida y adivina que el otro sigue apretando lo mismo. Cuando llega lo que apreto de verdad,
 // se vuelve a ese cuadro y se rehace (rollback). Por eso Pelea.paso no puede usar Math.random ni nada que cambie de un aparato a otro.
-const VERSION_RED = 2;                                   // subirlo cuando cambien golpes, poderes o reglas: los dos tienen que tener lo mismo
+const VERSION_RED = 3;                                   // subirlo cuando cambien golpes, poderes o reglas: los dos tienen que tener lo mismo
 const EN_CASA = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
 const SERVIDOR = EN_CASA ? `http://${location.hostname}:3000` : 'https://pinas-en-trinidad.onrender.com';
 const BITS = Object.keys(VACIO), aNumero = c => BITS.reduce((a, k, i) => a | (c[k] ? 1 << i : 0), 0), aBotones = n => Object.fromEntries(BITS.map((k, i) => [k, n >> i & 1]));

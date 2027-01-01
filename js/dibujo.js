@@ -136,10 +136,10 @@ function colorCabeza(A, gesto) {
 
 /* ---------- cuerpo ---------- */
 const AMARILLO = [246, 208, 40], AZUL = [34, 74, 168];
-const MANGA = { camisa: 1, chaleco: 1, delantal: .5, uniforme: .55, musculosa: 0, rayas: .5, campera: 1, buzo: 1, poncho: 1, remera: .45, reflectante: 1, pulpo: .45, rayito: 1, aceitada: .46, manuel: .48, futbol: .45 };
+const MANGA = { camisa: 1, chaleco: 1, delantal: .5, uniforme: .55, musculosa: 0, astillas: 0, rayas: .5, campera: 1, buzo: 1, poncho: 1, remera: .45, reflectante: 1, pulpo: .45, rayito: 1, aceitada: .46, manuel: .48, futbol: .45 };
 // Tentaculos que cuelgan de la cabeza del pulpo, en coordenadas de la cabeza
 const COLGANTES = [[[-5, 4], [-11, 7], [-16, 5], [-16, 1]], [[7, 5], [12, 7], [15, 4], [13, 1]], [[-4, 6], [-8, 12], [-14, 14], [-17, 11]], [[5, 7], [8, 12], [13, 13], [15, 10]], [[0, 7], [-1, 13], [-5, 17], [-9, 16]], [[3, 7], [4, 13], [7, 17], [10, 16]]];
-const CUERPO = { flaco: .86, normal: 1, ancho: 1.24, petiso: 1.12, gordazo: 1.5 };
+const CUERPO = { finito: .7, flaco: .86, normal: 1, ancho: 1.24, petiso: 1.12, gordazo: 1.5 };
 const GRASA = [[-.45, .22, .2], [.3, .4, .24], [-.1, .66, .2], [.62, .74, .18], [.62, .12, .15], [-.6, .9, .16]];   // manchas de aceite de la remera
 const mancho = (u, v) => GRASA.some(([a, b, r]) => (u - a) ** 2 + ((v - b) * 1.3) ** 2 < r * r);
 
@@ -161,8 +161,8 @@ function dibujaPersona(A, q, gesto) {
 
   const brazo = (h, m) => {
     const [co, ma] = articula(h, mas(cue, m[0], m[1], v), 13, 13, -1), t = v => v <= mg ? mangaC : piel;
-    const g = A.ropa === 'musculosa' ? .3 : 0;
-    L.grupo([tramo(h, co, 4.2 * k + g, 3.5 * k, (u, v) => reflec && Math.abs(u + .3) < .2 ? [232, 228, 236] : A.ropa === 'futbol' && v > .68 && v < .9 ? (v < .79 ? AMARILLO : AZUL) : t(v / 2)), tramo(co, ma, 3.5 * k, 2.7 * k, (u, v) => reflec && v < .7 && Math.abs(u + .3) < .2 ? [232, 228, 236] : t(.5 + v / 2 * .9)), tramo(ma, mas(ma, 1, 0, 0), 3.7, 3.7, () => piel)]);
+    const g = A.ropa === 'musculosa' ? .3 : 0, ma0 = A.cuerpo === 'finito' ? 3 : 3.7, z = A.cuerpo === 'finito' ? .78 : 1;
+    L.grupo([tramo(h, co, 4.2 * k * z + g, 3.5 * k * z, (u, v) => reflec && Math.abs(u + .3) < .2 ? [232, 228, 236] : A.ropa === 'futbol' && v > .68 && v < .9 ? (v < .79 ? AMARILLO : AZUL) : t(v / 2)), tramo(co, ma, 3.5 * k * z, 2.7 * k * z, (u, v) => reflec && v < .7 && Math.abs(u + .3) < .2 ? [232, 228, 236] : t(.5 + v / 2 * .9)), tramo(ma, mas(ma, 1, 0, 0), ma0, ma0, () => piel)]);
   };
   const pa = alto < 1 ? .5 + alto / 2 : 1;
   const pierna = (off, f) => {
@@ -178,7 +178,7 @@ function dibujaPersona(A, q, gesto) {
   const cuerpo = () => {
     const F = [], e = A.ropa, cinto = [58, 38, 40];
     const pinta = (u, v) => {
-      if (v > .93 && e !== 'buzo' && e !== 'poncho' && !reflec && !['rayito', 'manuel', 'futbol'].includes(e)) return e === 'uniforme' ? (Math.abs(u - .4) < .2 ? [230, 190, 70] : [34, 28, 40]) : e === 'chaleco' ? (Math.abs(u - .4) < .2 ? [220, 220, 226] : cinto) : e === 'rayas' || e === 'remera' || e === 'pulpo' || e === 'musculosa' ? pan : cinto;
+      if (v > .93 && e !== 'buzo' && e !== 'poncho' && !reflec && !['rayito', 'manuel', 'futbol', 'astillas'].includes(e)) return e === 'uniforme' ? (Math.abs(u - .4) < .2 ? [230, 190, 70] : [34, 28, 40]) : e === 'chaleco' ? (Math.abs(u - .4) < .2 ? [220, 220, 226] : cinto) : e === 'rayas' || e === 'remera' || e === 'pulpo' || e === 'musculosa' ? pan : cinto;
       switch (e) {
         case 'camisa': return v < .12 && u > 0 ? c2 : Math.abs(u - .42) < .09 ? c1[0] : c1;
         case 'chaleco': return u > .2 && u < .62 && v < .6 ? (v < .1 ? tonos(A.gorroColor) : c2) : Math.abs(u - .42) < .1 ? c1[0] : c1;
@@ -204,6 +204,7 @@ function dibujaPersona(A, q, gesto) {
           const w = (u - .4) / .42, z = (v - .2) / .14, rojo = [196, 30, 34];
           if (v > 0 && w * w + z * z < 1) return z > 0 && z < .5 && Math.abs(Math.abs(w) - .4) < .22 ? [250, 214, 70] : rojo; if (v > .3 && v < .52 && Math.abs(w) < 1.35 - (v - .3) && (Math.floor((w + 2) * 2.6) & 1)) return rojo; return c1;
         }
+        case 'astillas': return v < .1 && Math.abs(u - .3) < .4 ? piel : v < .16 || v > .95 ? c1 : Math.sin(u * 6 + v * 13) + Math.sin(u * 5 - v * 21) > .35 ? c2 : c1;   // negra con pedazos turquesa
         case 'aceitada': return v < .07 && u > 0 ? c1[0] : mancho(u, v) ? c2 : c1;
         case 'remera': return Math.abs(v - .4) < .1 ? c2 : c1;
       }

@@ -29,3 +29,28 @@ const Loro = {                                            // la cotorra, con la 
   },
   pon(g, x, y, d, t) { g.save(); g.translate(x, y); if (d < 0) g.scale(-1, 1); g.drawImage(this.cuadro((t >> 2) % 4), -70, -62); g.restore(); for (let i = 1; i < 4; i++) { g.fillStyle = ['#7fd03a', '#3f8a3a', '#f2c230'][i - 1]; g.fillRect(Math.round(x - d * (16 + i * 9)), Math.round(y + Math.sin(t * .4 + i * 2) * 8 + i * 3), 3, 1); } }
 };
+
+/* El Grillo: el bicho, y la onda que va por el piso cuando cae */
+const Grillo = {
+  c: new Map(),
+  cuadro(k) {                                             // 0: juntando las patas, 1: estirado en el salto, 2: por caer
+    if (this.c.has(k)) return this.c.get(k); const V = tonos('#9a6636'), O = tonos('#6e4526'), T = tonos('#3fc1b9'), N = tonos('#2c2a38'), B = tonos('#f0ece4'), P = tonos('#241f28');
+    const el = (cx, cy, rx, ry, f) => ({ caja: [cx - rx, cy - ry, cx + rx, cy + ry], color: (x, y) => { const i = (x - cx) / rx, j = (y - cy) / ry; return i * i + j * j < 1 ? f(i, j) : null; } }), luz = Q => (i, j) => Q[j < -.35 ? 2 : j > .45 ? 0 : 1];
+    const R = [[[40, 42], [33, 74]], [[36, 58], [14, 70]], [[38, 46], [24, 68]]][k], pata = (dx, Q) => [tramo([58 + dx, 63], [R[0][0] + dx, R[0][1]], 5, 2.4, () => Q), tramo([R[0][0] + dx, R[0][1]], [R[1][0] + dx, R[1][1]], 2, 1.3, () => Q), tramo([R[1][0] + dx, R[1][1]], [R[1][0] + dx + 6, R[1][1] + (k === 1 ? 2 : 0)], 2.4, 1.8, () => B)];   // de botitas blancas
+    const c = lienzoDe(L => {
+      L.grupo(pata(7, O)); for (const x of [66, 74]) L.grupo([tramo([x, 68], [x + (k === 1 ? 8 : 3), 75], 1.4, 1, () => O)]);
+      L.grupo([tramo([44, 64], [70, 62], 5.5, 8, (u, v) => (v * 7 | 0) % 2 ? V[1] : V[u > .3 ? 0 : 2])]);
+      L.grupo([tramo([38, 58], [70, 56], 3, 5, (u, v) => Math.sin(v * 17 + u * 5) + Math.sin(v * 9 - u * 8) > .2 ? T : N)]);       // las alas, con los colores de la camiseta
+      L.grupo([el(80, 57, 9.5, 9, luz(V))]); L.grupo([el(78, 50, 9, 4.5, (i, j) => j < .45 - Math.abs((i * 9 | 0) % 2) * .35 ? P[j < -.3 ? 2 : 1] : null)]);
+      L.grupo([tramo([82, 48], [92, 34], .9, .7, () => O), tramo([92, 34], [101, 33], .7, .6, () => O)]); L.grupo([tramo([78, 48], [84, 31], .9, .7, () => O)]);
+      for (let y = 54; y < 59; y++) for (let x = 82; x < 86; x++) if (!((x === 82 || x === 85) && (y === 54 || y === 58))) L.punto(x, y, x > 83 && y > 54 && y < 58 ? [16, 12, 22] : [250, 246, 238]);
+      for (const [x, y] of [[82, 62], [83, 63], [84, 63], [85, 63], [86, 62]]) L.punto(x, y, [16, 12, 22]);
+      L.grupo(pata(0, V));
+    }); this.c.set(k, c); return c;
+  },
+  pon(g, x, y, d, t) { const k = t < 6 ? 0 : t < SALTA * .62 ? 1 : 2; g.save(); g.translate(x, y); if (d < 0) g.scale(-1, 1); g.drawImage(this.cuadro(k), -62, -62); g.restore(); if (k) for (let i = 1; i < 4; i++) { g.fillStyle = ['#ffffff', '#3fc1b9', '#b07a44'][i - 1]; g.fillRect(Math.round(x - d * (34 + i * 9)), Math.round(y + (k === 1 ? 6 : -10) + i * 4), 7, 1); } }
+};
+function dibujaTemblor(g, q, piso) {                      // pedazos de piso que se levantan y una grieta que corre
+  const x = Math.round(q.x); for (let i = 0; i < 6; i++) { const a = x - q.d * i * 7, h = Math.round([15, 12, 9, 6, 4, 2][i] * (.8 + .2 * Math.sin(q.t * .9 + i * 2))), w = 7; g.fillStyle = '#16101e'; g.fillRect(a - 4, piso - h - 1, w + 2, h + 3); g.fillStyle = i & 1 ? '#a8896c' : '#c9a884'; g.fillRect(a - 3, piso - h, w, h); g.fillStyle = '#f0dcc0'; g.fillRect(a - 3, piso - h, w, 2); }
+  g.fillStyle = '#16101e'; for (let i = 0; i < 9; i++) g.fillRect(x - q.d * i * 8 - 4, piso + 2 + (i * 5 + (q.t >> 2)) % 3, 8, 2); g.fillStyle = 'rgba(230,211,196,.7)'; for (let i = 0; i < 4; i++) g.fillRect(x - q.d * (i * 11 - 6), piso - 14 - (q.t * 2 + i * 9) % 16, 3, 3);
+}

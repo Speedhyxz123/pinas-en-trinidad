@@ -48,11 +48,11 @@ const muneco = (a, x, y, d = 1, an = 'posa', t = tic) => { G.save(); G.translate
 const vuelta = (n, d, m) => (n + d + m) % m;
 
 const pTitulo = {
-  i: 0, m: entero(Math.random() * MAPAS.length), entra() { Sonido.tema = 'menu'; },
+  i: 0, m: entero(Math.random() * MAPAS.length), entra() { reto = null; Sonido.tema = 'menu'; },
   get L() { return ['uno', ...(telefono ? [] : ['dos']), 'online', 'viste', 'rival', 'sonido', 'controles', 'movs', 'ayuda']; },   // en telefono no se juega de a dos (pedido del usuario)
   texto: k => ({ uno: 'UN JUGADOR', dos: 'DOS JUGADORES', online: 'ONLINE', viste: 'PERSONALIZAR', rival: 'RIVAL: ' + NIVELES[memoria.dificultad].nombre, sonido: 'SONIDO: ' + ['NO', 'SIN MÚSICA', 'SÍ'][memoria.sonido], controles: 'CONTROLES', movs: 'MOVIMIENTOS', ayuda: 'CÓMO SE JUEGA' })[k],
   hace(i, s = 1) {
-    this.i = i; const k = this.L[i]; Sonido.suena('acepta'); if (k === 'online') va(pOnline); else if (k === 'uno' || k === 'dos') { modo = k === 'dos' ? 2 : 1; va(pElige); } else if (k === 'viste') va(pElige, true); else if (k === 'rival') { memoria.dificultad = vuelta(memoria.dificultad, s, 3); guarda(); } else if (k === 'sonido') { memoria.sonido = vuelta(memoria.sonido, s, 3); Sonido.nivel(); guarda(); } else va({ controles: pControles, movs: pMovs, ayuda: pAyuda }[k]);
+    this.i = i; const k = this.L[i]; Sonido.suena('acepta'); if (k === 'online') va(pOnline); else if (k === 'uno' || k === 'dos') { modo = k === 'dos' ? 2 : 1; va(modo === 1 ? pModos : pElige); } else if (k === 'viste') va(pElige, true); else if (k === 'rival') { memoria.dificultad = vuelta(memoria.dificultad, s, 3); guarda(); } else if (k === 'sonido') { memoria.sonido = vuelta(memoria.sonido, s, 3); Sonido.nivel(); guarda(); } else va({ controles: pControles, movs: pMovs, ayuda: pAyuda }[k]);
   },
   paso(n) { MAPAS[this.m].paso(); if (tic % 900 === 899) this.m = vuelta(this.m, 1, MAPAS.length); if (n.arr || n.aba) { this.i = vuelta(this.i, n.aba ? 1 : -1, this.L.length); Sonido.suena('mueve'); } if (n.ok) this.hace(this.i); else if ((n.izq || n.der) && ['rival', 'sonido'].includes(this.L[this.i])) this.hace(this.i, n.der ? 1 : -1); },
   dibuja() {
@@ -83,10 +83,10 @@ const pElige = {
   entra(solo) { this.solo = !!solo; this.turno = 0; this.i = elegidos[0]; if (!this.L.includes(this.i)) this.i = this.L[0]; Sonido.tema = 'menu'; },
   acepta() {
     Sonido.suena('acepta'); if (this.solo) { elegidos[0] = this.i; return va(pViste, this.i, () => { va(pElige, true); }); }
-    elegidos[this.turno] = this.i; if (Red.sala) { if (Red.yo) Red.listo(); else va(pMapa); return; } if (this.turno) va(pMapa); else { this.turno = 1; this.i = elegidos[1]; }
+    if (reto) return Reto.elegido(this.i); elegidos[this.turno] = this.i; if (Red.sala) { if (Red.yo) Red.listo(); else va(pMapa); return; } if (this.turno) va(pMapa); else { this.turno = 1; this.i = elegidos[1]; }
   },
   viste() { if (!PERSONAJES[this.i].libre) { avisa('Solo se personalizan los tres pelados'); return; } const { turno: t, i, solo } = this; Sonido.suena('acepta'); va(pViste, i, () => { va(pElige, solo); this.turno = t; this.i = i; }); },
-  atras() { Sonido.suena('vuelve'); if (this.turno) { this.turno = 0; this.i = elegidos[0]; } else if (Red.sala) Red.sale(); else va(pTitulo); },
+  atras() { Sonido.suena('vuelve'); if (this.turno) { this.turno = 0; this.i = elegidos[0]; } else if (Red.sala) Red.sale(); else va(this.solo || modo === 2 ? pTitulo : reto?.tipo === 'torre' ? pTorres : pModos); },
   paso(n) {
     MAPAS[mapaN].paso();
     if (n.izq || n.der) { const L = this.L; this.i = L[vuelta(L.indexOf(this.i), n.der ? 1 : -1, L.length)]; Sonido.suena('mueve'); }
@@ -98,7 +98,7 @@ const pElige = {
     letra(G, this.solo ? 'PERSONALIZAR' : this.turno ? (modo === 2 ? 'ELIGE EL JUGADOR 2' : 'ELEGÍ TU RIVAL') : modo === 2 ? 'ELIGE EL JUGADOR 1' : 'ELEGÍ TU PELEADOR', W / 2, 10, { f: 'g', al: .5, c: '#ffd23f' });
     const p = PERSONAJES[this.i], a = { ...aspectoDe(p), ...(tic % 240 > 150 && p.otra) }, y = 134;   // el que se transforma muestra sus dos formas
     if (this.turno) { muneco(aspectoDe(PERSONAJES[elegidos[0]]), 60, y); muneco(this.i === elegidos[0] ? aspectoAlterno(a) : a, W - 60, y, -1, 'quieto'); } else muneco(a, this.solo ? 98 : 60, y, 1, 'quieto');
-    if (!this.turno && !this.solo) { letra(G, '?', W - 60, 72, { f: 'g', z: 4, al: .5, c: '#8a7a98' }); letra(G, modo === 2 ? 'Jugador 2' : 'Tu rival', W - 60, 112, { al: .5, c: '#d9cbe6' }); }   // el lugar del que falta elegir
+    if (!this.turno && !this.solo) { letra(G, '?', W - 60, 72, { f: 'g', z: 4, al: .5, c: '#8a7a98' }); letra(G, modo === 2 ? 'Jugador 2' : reto ? 'Tus rivales' : 'Tu rival', W - 60, 112, { al: .5, c: '#d9cbe6' }); }   // el lugar del que falta elegir
     const x = this.solo ? 150 : 112; panel(x, 34, 160, 92); letra(G, p.nombre, x + 80, 38, { f: 'g', al: .5 }); letra(G, p.frase, x + 80, 52, { al: .5, b: null, c: '#d9cbe6' });
     barras(conTipo(p, a), x + 10, 68);
     letra(G, p.poder ? p.poderTexto : TIPOS[a.tipo].nombre + ' · sin poder', x + 80, 111, { al: .5, b: null, c: p.poder ? '#8fe6ff' : '#a894bc' });
@@ -176,25 +176,29 @@ const pMapa = {
   }
 };
 const pPelea = {
-  entra(red) { this.red = red || null; this.quieto = false; this.i = 0; Sonido.tema = 'pelea'; if (red) { modo = 1; this.j = red.j; return; } const [a, b] = elegidos.map(i => PERSONAJES[i]), A = aspectoDe(a); this.j = new Pelea(MAPAS[mapaN], new Peleador(a, A, 0, false), new Peleador(b, a === b ? aspectoAlterno(A) : aspectoDe(b), 1, modo === 1)); },
+  entra(red) { this.red = red || null; this.quieto = false; this.i = 0; Sonido.tema = 'pelea'; if (red) { modo = 1; this.j = red.j; return; } if (reto) { this.j = Reto.pelea(); return; } const [a, b] = elegidos.map(i => PERSONAJES[i]), A = aspectoDe(a); this.j = new Pelea(MAPAS[mapaN], new Peleador(a, A, 0, false), new Peleador(b, a === b ? aspectoAlterno(A) : aspectoDe(b), 1, modo === 1)); },
   ayuda() {                                              // con que se juega, a la vista en la pausa
     const T = memoria.teclas, J = joysticks(), corta = (q, nom, mueve) => `${q}: ${mueve} mover · ` + [['pina', 'piña'], ['patada', 'patada'], ['cubre', 'cubrirse'], ['poder', 'poder']].map(([k, s]) => nom(k) + ' ' + s).join(' · ');
     const L = tactil ? ['Palanca: mover, saltar y agacharse · CORRE: mantenelo apretado', 'Tamaño, lado y palanca fija: en CONTROLES'] : T.map((t, i) => { const m = ['izq', 'der', 'arr', 'aba'].map(k => t[k]); return corta(modo === 2 ? 'Jugador ' + (i + 1) : 'Teclado ' + (i + 1), k => nomTecla(t[k]), m.every(c => c.startsWith('Arrow')) ? 'Flechas' : m.map(nomTecla).join(' ')); });
     J.forEach((p, i) => L.push(corta('Joystick' + (J.length > 1 ? ' ' + (i + 1) : ''), k => nomBoton(p, memoria.botones[i][k]), 'Palanca')));
     const h = L.length * 11 + 3; G.fillStyle = 'rgba(22,16,30,.85)'; G.fillRect(0, H - h, W, h); L.forEach((s, i) => letra(G, s, W / 2, H - h + 1 + i * 11, { al: .5, b: null, c: '#f0e9da' }));
   },
-  op: ['SEGUIR', 'MOVIMIENTOS', 'CONTROLES', 'REVANCHA', 'CAMBIAR MAPA', 'CAMBIAR PELEADORES', 'MENÚ PRINCIPAL'], get L() { return this.red ? (this.j.termino ? ['REVANCHA', 'CAMBIAR PELEADOR', 'SALIR DE LA SALA'] : ['SEGUIR', 'SALIR DE LA SALA']) : this.j.termino ? this.op.slice(3) : this.op; },
-  hace(s) { Sonido.suena('acepta'); if (s === 'SEGUIR') this.quieto = false; else if (this.red && s === 'REVANCHA') Red.listo(); else if (s === 'CAMBIAR PELEADOR') va(pElige); else if (s === 'SALIR DE LA SALA') Red.sale(); else if (s === 'CONTROLES') va(pControles, true); else if (s === 'MOVIMIENTOS') va(pMovs, true); else va({ REVANCHA: pPelea, 'CAMBIAR MAPA': pMapa, 'CAMBIAR PELEADORES': pElige, 'MENÚ PRINCIPAL': pTitulo }[s]); },
+  op: ['SEGUIR', 'MOVIMIENTOS', 'CONTROLES', 'REVANCHA', 'CAMBIAR MAPA', 'CAMBIAR PELEADORES', 'MENÚ PRINCIPAL'], get L() { if (reto && !this.red) { const to = reto.tipo === 'torre'; return this.j.termino ? ['OTRA VEZ', to ? 'VER LA TORRE' : 'CAMBIAR PELEADOR', 'MENÚ PRINCIPAL'] : ['SEGUIR', 'MOVIMIENTOS', 'CONTROLES', to ? 'VER LA TORRE' : 'EMPEZAR DE NUEVO', 'MENÚ PRINCIPAL']; } return this.red ? (this.j.termino ? ['REVANCHA', 'CAMBIAR PELEADOR', 'SALIR DE LA SALA'] : ['SEGUIR', 'SALIR DE LA SALA']) : this.j.termino ? this.op.slice(3) : this.op; },
+  hace(s) { Sonido.suena('acepta'); if (s === 'SEGUIR') this.quieto = false; else if (s === 'VER LA TORRE') va(pTorre); else if (s === 'OTRA VEZ' || s === 'EMPEZAR DE NUEVO') { if (reto.tipo === 'infinito') Reto.infinito(porId(reto.yo)); va(pPelea); } else if (this.red && s === 'REVANCHA') Red.listo(); else if (s === 'CAMBIAR PELEADOR') va(pElige); else if (s === 'SALIR DE LA SALA') Red.sale(); else if (s === 'CONTROLES') va(pControles, true); else if (s === 'MOVIMIENTOS') va(pMovs, true); else va({ REVANCHA: pPelea, 'CAMBIAR MAPA': pMapa, 'CAMBIAR PELEADORES': pElige, 'MENÚ PRINCIPAL': pTitulo }[s]); },
   paso(n, C) {
     if (this.red && !this.j.termino) this.red.paso(this.quieto || n.esc ? VACIO : suma(C[0], C[1]));   // online la pelea no se frena con el menu abierto
     if (this.quieto || this.j.termino) { if (this.j.termino) this.j.P.forEach(p => p.t++); if (n.arr || n.aba) { this.i = vuelta(this.i, n.aba ? 1 : -1, this.L.length); Sonido.suena('mueve'); } if (n.ok) this.hace(this.L[this.i]); else if (n.no && !this.j.termino) this.quieto = false; return; }
     if (n.esc) { this.quieto = true; this.i = 0; Sonido.suena('vuelve'); return; }
     if (this.red) { if (this.j.termino) this.i = 0; return; }
-    this.j.paso(modo === 1 ? [suma(C[0], C[1]), VACIO] : C); if (this.j.termino) this.i = 0;
+    this.j.paso(modo === 1 ? [suma(C[0], C[1]), VACIO] : C); if (this.j.termino && !(reto && Reto.termina(this.j))) this.i = 0;
+  },
+  perdio(g) {                                            // se corto la torre o el infinito
+    const inf = reto.tipo === 'infinito', n = reto.n, s = !inf ? 'PERDISTE EN EL PISO ' + (reto.piso + 1) : !n ? 'PERDISTE' : n === 1 ? '¡1 GANADA!' : `¡${n} SEGUIDAS!`;
+    letra(G, s, W / 2, 46, { f: 'g', z: inf ? 2 : 1, al: .5, c: '#ffd23f' }); letra(G, !inf ? 'No perdés tu lugar: probá de nuevo' : reto.nuevo ? '¡RÉCORD NUEVO!' : memoria.record ? 'Récord: ' + memoria.record.n : 'Te ganó ' + g.p.nombre, W / 2, 70, { al: .5, c: reto.nuevo ? '#8fe08a' : '#ffffff' });
   },
   dibuja() {
     this.j.dibuja(G); this.red?.dibuja(G); if (!this.quieto && !this.j.termino) return; G.fillStyle = 'rgba(30,18,52,.5)'; G.fillRect(0, 0, W, H);
-    const [a, b] = this.j.P, g = a.ganados > b.ganados ? a : b; if (this.j.termino) { letra(G, '¡GANÓ ' + g.p.nombre + '!', W / 2, 54, { f: 'g', al: .5, c: '#ffd23f' }); letra(G, `${a.ganados} a ${b.ganados}`, W / 2, 70, { al: .5 }); } else { letra(G, this.red ? 'MENÚ' : 'PAUSA', W / 2, 42, { f: 'g', z: 2, al: .5 }); if (this.red) letra(G, 'Ojo: online la pelea sigue', W / 2, 112, { al: .5, c: '#ffd23f' }); else this.ayuda(); }
+    const [a, b] = this.j.P, g = a.ganados > b.ganados ? a : b; if (this.j.termino && reto && !this.red) this.perdio(g); else if (this.j.termino) { letra(G, '¡GANÓ ' + g.p.nombre + '!', W / 2, 54, { f: 'g', al: .5, c: '#ffd23f' }); letra(G, `${a.ganados} a ${b.ganados}`, W / 2, 70, { al: .5 }); } else { letra(G, this.red ? 'MENÚ' : 'PAUSA', W / 2, 42, { f: 'g', z: 2, al: .5 }); if (this.red) letra(G, 'Ojo: online la pelea sigue', W / 2, 112, { al: .5, c: '#ffd23f' }); else this.ayuda(); }
     this.L.forEach((s, i) => { const y = this.j.termino ? 88 + i * 18 : 64 + i * 15, on = i === this.i; panel(W / 2 - 78, y, 156, 13, on ? '#c9343a' : '#33234a', on ? '#ffd23f' : '#8a7a98'); letra(G, s, W / 2, y + 3, { f: 'g', al: .5, b: null }); zona(W / 2 - 78, y - 2, 156, this.j.termino ? 17 : 15, () => this.hace(s)); });
   }
 };

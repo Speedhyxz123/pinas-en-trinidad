@@ -8,6 +8,8 @@ const ATAQUES = {
   aceite: { ini: 12, act: 1, poder: 1, hace: 'aceita', dano: 7, emp: 1.2, atur: 22, caja: [0, -60, 0, -40] },               // El Churrero: le tira el aceite de la olla y queda quemandose
   cotorra: { ini: 9, act: 1, poder: 1, hace: 'emplumate' },               // Cotorrita: se hace cotorra, vuela por arriba y pica en la espalda
   picotazo: { ini: 0, act: 0, poder: 1, dano: 10, emp: 1, atur: 36, caja: [0, -60, 0, -40] },
+  grillo: { ini: 9, act: 1, poder: 1, hace: 'engrilla' },                 // El Grillo: se hace grillo, salta hasta el otro lado y al caer hace temblar el piso
+  temblor: { ini: 0, act: 0, poder: 1, dano: 15, emp: 1.5, tumba: 4, caja: [0, -30, 0, 0] },
   chifle: { ini: 14, act: 1, poder: 1, hace: 'chifla' },                    // el poder de Tolengo: no pega, manda una onda que aturde
   pina1: { ini: 4, act: 4, dano: 5, emp: 1.5, atur: 17, caja: [8, -66, 38, -46], sigue: { pina: 'pina2', patada: 'patada2', '>pina': 'codazo', '>patada': 'rodilla', '<pina': 'reves', '<patada': 'giro', 'vpina': 'gancho', 'vpatada': 'barrida' } },
   pina2: { ini: 4, act: 5, dano: 5, emp: 1.7, atur: 19, caja: [8, -66, 41, -46], sigue: { pina: 'pina3', patada: 'patada2', '>patada': 'rodilla', '<patada': 'giro', vpina: 'gancho', vpatada: 'barrida' } },
@@ -72,6 +74,7 @@ const CARGA = 60 * 60, POR_GOLPE = .015, ALCANCE = 165, ATURDE = 80, FORMA = 60 
 // FORMA: cuanto dura hecho pulpo. OTRO: espera entre un tentaculo y el siguiente
 const QUEMA = 170, ARDE = .065, CHARCO = 170;             // aceite: cuanto quema (en ticks), cuanto saca por tick y cuanto dura el charco si erra
 const VUELA = 46, FIJA = 33;                              // cotorra: cuanto tarda en llegar y desde cuando ya no corrige: ahi se zafa corriendo o saltando
+const SALTA = 48, ONDA = 5.2;                              // grillo: cuanto dura el salto y que tan rapido corre la onda por el piso; se zafa saltandola
 const SIGUE = 23, PASEA = 1.35;                            // rayo de Rayito: hasta cuando sigue al rival (cae en 28) y cuanto se mueve por tick
 const choca = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
@@ -86,13 +89,14 @@ class Peleador {
   suma(n) { if (!this.p.poder || this.forma || this.carga >= 1) return; this.carga = Math.min(1, this.carga + n); if (this.carga === 1) Sonido.suena('lleno'); }   // el poder crece solo y con cada golpe
   get vel() { return this.p.vel * (1 + .18 * this.b.cola); }
   pone(a, t = 0) { if (this.anim !== a) { this.anim = a; this.t = t; } }
-  cuerpo() { if (this.inv || ['vuela', 'piso', 'levanta', 'ko', 'loro'].includes(this.e)) return null; const h = this.agachado ? 54 : this.p.alto || 80, a = this.p.ancho || 11; return [this.x - a, this.y - h, this.x + a, this.y]; }
+  cuerpo() { if (this.inv || ['vuela', 'piso', 'levanta', 'ko', 'loro', 'grillo'].includes(this.e)) return null; const h = this.agachado ? 54 : this.p.alto || 80, a = this.p.ancho || 11; return [this.x - a, this.y - h, this.x + a, this.y]; }
   golpe() { if (!this.atq) return null; const A = ATAQUES[this.atq]; if (A.poder || this.t < A.ini || this.t >= A.ini + A.act || this.pego) return null; const [a, b, c, d] = A.caja; return this.d > 0 ? [this.x + a, this.y + b, this.x + c, this.y + d] : [this.x - c, this.y + b, this.x - a, this.y + d]; }
   ataca(n) { this.atq = n; this.e = 'ataque'; this.anim = n; this.t = 0; this.pego = 0; this.cola = null; this.agachado = n === 'barrida'; const A = ATAQUES[n]; if (A.aire) { if (A.vx) this.vx = this.d * A.vx; if (A.vy) this.vy = Math.max(this.vy, A.vy); } else if (!n.startsWith('aire')) this.vx = A.poder ? 0 : this.d * (A.av || .9); if (!A.poder) Sonido.suena('aire'); }
   paso(c, rival, J) {
     const nuevo = k => c[k] && !this.prev[k]; this.tick++; this.t++; if (this.inv) this.inv--; if (this.comboT && !--this.comboT) this.combo = 0; if (this.espera) this.espera--; if (this.forma) { if (!(this.forma === 1 && this.atq === 'tentaculo') && !--this.forma) { Sonido.suena('vuelve'); J.chispa(this.x, this.y - 74, '#e2432b', 12); } } else this.suma(1 / CARGA); if (this.sube) this.sube--;
     if (this.fant > this.vida) this.fant = Math.max(this.vida, this.fant - .6);
     if (this.quema) { this.quema--; if (J.fase === 'pelea' && this.vida > 1) { this.vida = Math.max(1, this.vida - ARDE); if (this.quema % 24 === 0) J.chispa(this.x, this.y - 40, '#ffb347', 3); } }   // el aceite quema de a poco, pero no voltea
+    if (this.e === 'grillo') { this.brinco(J); this.prev = { ...c }; return; }
     if (this.e === 'loro') { this.vuelo(rival, J); this.prev = { ...c }; return; }
     const aire = this.y < 0, boton = nuevo('pina') ? 'pina' : nuevo('patada') ? 'patada' : null;
     if (this.e === 'libre') {
@@ -131,6 +135,11 @@ class Peleador {
     this.x = Math.max(16, Math.min(W - 16, this.x)); this.prev = { ...c };
   }
   aturde(J) { this.e = 'aturdido'; this.atq = null; this.cola = null; this.corre = 0; this.agachado = false; this.anim = 'mareado'; this.t = 0; this.atur = ATURDE; this.vx = 0; this.brillo = 4; J.textos.push({ x: this.x, y: -100, t: 70, s: '¡ATURDIDO!', c: '#ffd23f' }); vibra(this.lado, 1); }
+  brinco(J) {
+    const k = Math.min(1, this.t / SALTA); this.x = this.desde + (this.hasta - this.desde) * k; this.y = -500 * k * (1 - k); this.vx = 0; this.vy = 0; if (this.t < SALTA) return;
+    this.y = 0; this.d = -this.lado2; this.libera(); J.polvo(this.x, 16); J.chispa(this.x, -4, '#e6d3c4', 14, 1); if (J.fase !== 'pelea') return;
+    J.sacude = 11; J.castigo += 8; Sonido.suena('tiembla'); vibra(0, 1); vibra(1, 1); for (const d of [1, -1]) J.tiros.push({ de: this, n: 'temblor', x: this.x, y: 0, d, t: 0, espera: 0 });
+  }
   vuelo(el, J) {
     const s = this.lado2, k = Math.min(1, this.t / VUELA), e = k * k * (3 - 2 * k); if (this.t < FIJA) this.hasta = Math.max(16, Math.min(W - 16, el.x + s * 30));
     this.x = this.desde + (this.hasta - this.desde) * e; this.y = -380 * k * (1 - k); this.vx = 0; this.vy = 0; if (this.t % 14 === 1) Sonido.suena('aletea'); if (this.t < VUELA) return;
@@ -156,7 +165,7 @@ class Peleador {
     else { this.e = 'golpe'; this.anim = A.caja[3] > -30 ? 'dolorBajo' : 'dolorAlto'; this.t = 0; this.atur = A.atur; this.vx = s * A.emp; }
   }
   dibuja(g, piso) {
-    if (this.inv && this.inv & 2) return; const x = Math.round(this.x), y = Math.round(piso + this.y), luz = this.brillo && this.brillo-- > 2; if (this.e === 'loro') { Loro.pon(g, x, y - 42, this.lado2, this.t); return; }
+    if (this.inv && this.inv & 2) return; const x = Math.round(this.x), y = Math.round(piso + this.y), luz = this.brillo && this.brillo-- > 2; if (this.e === 'loro') { Loro.pon(g, x, y - 42, this.lado2, this.t); return; } if (this.e === 'grillo') { Grillo.pon(g, x, y - 16, this.lado2, this.t); return; }
     g.save(); g.translate(x, y); if (this.d < 0) g.scale(-1, 1); this.hoja.pon(g, this.anim, this.t, this.gesto, luz); g.restore();
     if (this.anim === 'rayo' && this.t > 8) for (let i = 0; i < 3; i++) { const k = (this.t + i * 17) % 50, a = Math.round(x + this.d * (16 + i * 7) + Math.sin(k * .2 + i) * 3), b = Math.round(y - 74 - k * .7), c = ['#ffe85a', '#8fe6ff', '#ff8ac0'][i]; g.fillStyle = '#16101e'; g.fillRect(a - 1, b - 1, 5, 4); g.fillRect(a + 2, b - 8, 3, 10); g.fillRect(a + 4, b - 8, 4, 4); g.fillStyle = c; g.fillRect(a, b, 3, 2); g.fillRect(a + 3, b - 7, 1, 8); g.fillRect(a + 4, b - 7, 3, 2); }   // notas de la cancion
     if (this.quema) fuegos(g, x, y, this.quema);
@@ -169,7 +178,7 @@ function blanco(c) { const g = lz.getContext('2d'); g.globalCompositeOperation =
 /* La maquina: decide cada tanto segun la dificultad y aprieta los mismos botones que una persona */
 const NIVELES = [{ nombre: 'TRANQUI', piensa: 34, pega: .4, cubre: .18, combo: .25 }, { nombre: 'PICANTE', piensa: 20, pega: .62, cubre: .45, combo: .6 }, { nombre: 'BRAVÍSIMO', piensa: 10, pega: .82, cubre: .74, combo: .92 }];
 function piensa(yo, el, J) {
-  const N = NIVELES[memoria.dificultad], I = yo.ia, dist = Math.abs(el.x - yo.x), hacia = el.x > yo.x ? 'der' : 'izq', lejos = hacia === 'der' ? 'izq' : 'der', r = Math.random, c = { ...VACIO };
+  const D = J.nivel ?? memoria.dificultad, N = NIVELES[D], I = yo.ia, dist = Math.abs(el.x - yo.x), hacia = el.x > yo.x ? 'der' : 'izq', lejos = hacia === 'der' ? 'izq' : 'der', r = Math.random, c = { ...VACIO };
   if (el.atq && !I.vio) { I.vio = 1; if (dist < 58 && r() < N.cubre) { I.plan = 'cubre'; I.t = 20; I.bajo = el.atq === 'barrida' && r() < .8; } } else if (!el.atq) I.vio = 0;
   if (el.atq === 'tentaculo' && !I.vioT) { I.vioT = 1; if (r() < N.cubre) { I.plan = 'cubre'; I.t = 34; I.bajo = 0; } } else if (el.atq !== 'tentaculo') I.vioT = 0;
   const tiro = J.tiros.some(q => q.de !== yo && !q.charco && !q.muerta && q.espera <= 0 && (yo.x - q.x) * q.d > 0 && (yo.x - q.x) * q.d < 75); if (tiro && !I.vioP) { I.vioP = 1; if (r() < N.cubre) { I.plan = 'cubre'; I.t = 30; I.bajo = 0; } } else if (!tiro) I.vioP = 0;
@@ -187,7 +196,7 @@ function piensa(yo, el, J) {
     if (I.plan === 'cubre') I.bajo = r() < .3; I.sigue = r() < N.combo;
   }
   if ((el.e === 'aturdido' || el.e === 'atrapado') && !['corre', 'pina', 'patada'].includes(I.plan)) { I.plan = dist > 50 ? 'corre' : elige(['pina', 'patada']); I.t = 24; I.sigue = 1; }
-  if (yo.listo && yo.e === 'libre' && !caidos && el.e !== 'aturdido' && dist > 46 && dist < (['chifle', 'tentaculo', 'aceite'].includes(yo.p.poder) ? 140 : 250) && r() < .02 * (memoria.dificultad + 1)) c.poder = 1;
+  if (yo.listo && yo.e === 'libre' && !caidos && el.e !== 'aturdido' && dist > 46 && dist < (['chifle', 'tentaculo', 'aceite'].includes(yo.p.poder) ? 140 : 250) && r() < .02 * (D + 1)) c.poder = 1;
   const pulso = I.t & 2 ? 1 : 0; if (el.e === 'loro' && el.t === FIJA - 2 && r() < N.cubre * .7) c.arr = 1;
   switch (I.plan) {
     case 'acerca': c[hacia] = dist > 34 ? 1 : 0; break; case 'corre': c[hacia] = (I.pulsa = (I.pulsa || 0) + 1) !== 4 ? 1 : 0; break; case 'aleja': c[lejos] = 1; break;
@@ -201,11 +210,17 @@ function piensa(yo, el, J) {
 }
 
 class Pelea {
-  constructor(mapa, a, b) { this.m = mapa; this.P = [a, b]; this.round = 1; this.castigo = 0; this.etapa = 0; this.caeT = 999; this.empieza(); }
+  constructor(mapa, a, b, reglas) {                       // meta: rounds para ganar; nivel: dificultad propia (si no, la del menu); van: ganadas seguidas del infinito
+    this.m = mapa; this.P = [a, b]; Object.assign(this, { meta: 2, nivel: null, rotulo: '', van: -1 }, reglas); this.round = 1; this.castigo = 0; this.etapa = 0; this.caeT = 999; this.empieza(); }
   empieza() { this.P.forEach(p => p.nuevo()); Object.assign(this, { reloj: 60 * 60, fase: 'entra', ft: 0, chispas: [], textos: [], sacude: 0, pausa: 0, booster: null, prox: 300, lento: 0, ondas: [], tentaculos: [], tiros: [], rayos: [], peligros: [], proxP: 260 }); }
   truena(p) { Sonido.suena('rapea'); this.rayos.push({ de: p, x: 0, t: 0 }); }
   insulta(p) { const L = [...INSULTOS]; for (let i = L.length - 1; i > 0; i--) { const k = entero(dado() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; } for (let i = 0; i < 3; i++) this.tiros.push({ de: p, n: 'insulto', s: L[i], x: p.x + p.d * 20, y: p.y - 66 + i * 7, d: p.d, v: 4.6, espera: i * 13, t: 0, an: 14 }); }
   patea(p) { Sonido.suena('pelota'); Sonido.suena('fuego'); this.tiros.push({ de: p, n: 'pelotazo', x: p.x + p.d * 34, y: p.y - 25, vy: -1.4, d: p.d, v: 6.4, espera: 0, t: 0, an: 10, al: 9 }); this.sacude = 2; }
+  engrilla(p) { const el = this.P[0] === p ? this.P[1] : this.P[0]; Sonido.suena('grillo'); p.e = 'grillo'; p.atq = null; p.t = 0; p.lado2 = el.x >= p.x ? 1 : -1; p.desde = p.x; p.hasta = p.lado2 > 0 ? W - 34 : 34; this.chispa(p.x, -34, '#b07a44', 20, 1); this.textos.push({ x: p.x, y: -84, t: 50, s: '¡CRI CRI!', c: '#e0a868' }); }
+  pasoTemblor(q, el) {
+    q.t++; q.x += q.d * ONDA; this.sacude = Math.max(this.sacude, 3); if (q.t % 4 === 0) this.polvo(q.x, 2); const c = el.cuerpo();
+    if (!q.dio && c && el.y > -12 && Math.abs(el.x - q.x) < 15) { q.dio = 1; el.recibe('temblor', q.de, this, el.x, -10, q.d); } if (q.x < -40 || q.x > W + 40) q.fin = 1;
+  }
   aceita(p) { Sonido.suena('aceite'); this.tiros.push({ de: p, n: 'aceite', x: p.x + p.d * 26, y: p.y - 54, vy: -2.5, d: p.d, v: 2.7, espera: 0, t: 0, charco: 0 }); }
   emplumate(p) { const el = this.P[0] === p ? this.P[1] : this.P[0]; Sonido.suena('cotorra'); p.e = 'loro'; p.atq = null; p.t = 0; p.lado2 = el.x >= p.x ? 1 : -1; p.desde = p.x; p.hasta = el.x; this.chispa(p.x, -44, '#7fd03a', 22, 1); this.textos.push({ x: p.x, y: -96, t: 50, s: '¡CRUAAA!', c: '#9be04a' }); }
   pasoAceite(q, el) {
@@ -217,6 +232,7 @@ class Pelea {
   }
   pasoTiros() {
     for (const q of this.tiros) {
+      if (q.n === 'temblor') { this.pasoTemblor(q, this.P[0] === q.de ? this.P[1] : this.P[0]); continue; }
       if (q.n === 'aceite') { this.pasoAceite(q, this.P[0] === q.de ? this.P[1] : this.P[0]); continue; }
       const el = this.P[0] === q.de ? this.P[1] : this.P[0];
       if (q.espera > 0) { q.espera--; if (q.de.atq !== q.n) q.fin = 1; continue; }                            // si lo cortan, no sigue insultando
@@ -240,7 +256,7 @@ class Pelea {
       let y = 48, a = x, s = (q.t >> 2) * 37 + 11; const P = []; while (y < piso) { s = (s * 73 + 41) % 997; const b = y + 14 >= piso ? x : x + s % 23 - 11, z = Math.min(piso, y + 14); for (let j = y; j < z; j++) P.push([Math.round(a + (b - a) * (j - y) / (z - y)), j]); a = b; y = z; }
       for (const [w, c] of [[5, '#f0a41e'], [3, '#ffe85a'], [1, '#ffffff']]) { g.fillStyle = c; for (const [i, j] of P) g.fillRect(i - w, j, w * 2 + 1, 1); }
     }
-    for (const q of this.tiros) if (q.n === 'aceite') dibujaAceite(g, q, piso); else if (q.espera <= 0) {
+    for (const q of this.tiros) if (q.n === 'aceite') dibujaAceite(g, q, piso); else if (q.n === 'temblor') dibujaTemblor(g, q, piso); else if (q.espera <= 0) {
       const x = Math.round(q.x), y = Math.round(piso + q.y); if (q.s) { letra(g, q.s, x, y - 4 + Math.round(Math.sin(q.t * .6) * 2), { f: 'g', al: .5, c: q.t & 4 ? '#ff6a4a' : '#ffd23f' }); continue; }
       if (!q.muerta) for (const [k, c] of [[1, '#d8341e'], [.78, '#f5821f'], [.5, '#ffd84a']]) {   // la pelota va envuelta en fuego, con la cola para atras
         g.fillStyle = c; for (let b = -13; b < 36; b++) { const h = ((b < 0 ? Math.sqrt(172 - b * b) : 13 * (1 - b / 38)) + Math.sin(b * .8 - q.t * 1.1) * 2.4) * k - (b > 0 ? b * (1 - k) * .3 : 0); if (h > .5) g.fillRect(x - q.d * b, Math.round(y - h - (b > 0 ? b * .08 : 0)), 1, Math.round(h * 2)); }
@@ -295,7 +311,7 @@ class Pelea {
     if (this.fase === 'entra') { if (this.ft === 2) Sonido.suena('campana'); this.P.forEach(p => { p.t++; }); if (this.ft > 110) { this.fase = 'pelea'; this.ft = 0; } return; }
     const vivo = this.fase === 'pelea', K = this.P.map((p, i) => !vivo ? VACIO : p.maq ? piensa(p, this.P[1 - i], this) : C[i]);
     a.paso(K[0], b, this); b.paso(K[1], a, this);
-    if (vivo && a.e !== 'loro' && b.e !== 'loro' && (a.e !== 'vuela' && b.e !== 'vuela' && a.e !== 'piso' && b.e !== 'piso') && Math.abs(a.y - b.y) < 50) {   // no se atraviesan
+    if (vivo && ![a.e, b.e].some(e => e === 'loro' || e === 'grillo') && (a.e !== 'vuela' && b.e !== 'vuela' && a.e !== 'piso' && b.e !== 'piso') && Math.abs(a.y - b.y) < 50) {   // no se atraviesan
       const s = b.x - a.x, f = 29 - Math.abs(s); if (f > 0) { const q = (s || .1) > 0 ? 1 : -1; a.x -= q * f / 2; b.x += q * f / 2; for (const p of this.P) p.x = Math.max(16, Math.min(W - 16, p.x)); }
     }
     if (vivo) {
@@ -317,7 +333,7 @@ class Pelea {
       if (this.ft > 80) this.lento = 0;
       if (this.ft === 120 || (this.ft > 120 && this.gano && this.gano.y === 0 && this.gano.anim !== 'gana')) for (const p of this.P) if ((p === this.gano) && p.y === 0) { p.e = 'gana'; p.atq = null; p.anim = 'gana'; p.t = 0; }
       if (this.ft === 124 && this.gano) Sonido.suena('gana');
-      if (this.ft > 270) { const [x, y] = this.P.map(p => p.ganados); if ((x >= 2 || y >= 2) && x !== y) this.termino = 1; else { this.fase = 'bici'; this.ft = 0; } }
+      if (this.ft > (this.meta === 1 ? 200 : 270)) { const [x, y] = this.P.map(p => p.ganados); if ((x >= this.meta || y >= this.meta) && x !== y) this.termino = 1; else { this.fase = 'bici'; this.ft = 0; } }
     }
   }
   pasoBooster() {
@@ -363,7 +379,7 @@ class Pelea {
       // la vida se vacia hacia afuera, como en los arcades
       r(x + AN - k(p.fant), 10, k(p.fant), 9, '#e0524a'); const v = k(p.vida), bajo = p.vida / p.max < .25; r(x + AN - v, 10, v, 9, bajo && this.m.t & 8 ? '#ffffff' : bajo ? '#f07a2e' : '#f2c230'); r(x + AN - v, 10, v, 2, '#ffe98a'); r(x + AN - v, 17, v, 2, bajo ? '#b8482a' : '#c98a1e');
       letra(g, p.p.nombre, der ? W - 12 : 12, 25, { f: 'g', al: der ? 1 : 0 });
-      for (let q = 0; q < 2; q++) { r(x + AN - 8 - q * 10, 24, 7, 7, '#16101e'); r(x + AN - 7 - q * 10, 25, 5, 5, p.ganados > q ? '#ffd23f' : '#5a4a60'); }
+      if (this.van >= 0) { if (!der) letra(g, 'Ganadas ' + this.van, 12 + AN, 32, { al: 1, c: '#ffd23f' }); } else for (let q = 0; q < 2; q++) { r(x + AN - 8 - q * 10, 24, 7, 7, '#16101e'); r(x + AN - 7 - q * 10, 25, 5, 5, p.ganados > q ? '#ffd23f' : '#5a4a60'); }
       const by = p.p.poder ? 9 : 0; if (by) { const ll = p.listo, f = p.forma, w = Math.round(58 * (f ? f / FORMA : p.carga)); r(x, 35, 60, 6, '#16101e'); r(x + 1, 36, 58, 4, '#3a2036'); r(x + 1, 36, w, 4, (ll && this.m.t & 8) || (p.sube && !f) ? '#ffffff' : f ? '#f2643c' : ll ? '#8fe6ff' : '#3f7fd0'); if (ll) letra(g, f ? 'TRAER' : p.p.boton, der ? W - 12 - 63 : 12 + 63, 32, { al: der ? 1 : 0, c: '#8fe6ff' }); }
       let bx = x; for (const [n, B] of Object.entries(BOOSTERS)) if (p.b[n] && n !== 'chivito') { r(bx, 35 + by, 18, 18, '#16101e'); r(bx + 1, 36 + by, 16, 16, B.color); r(bx + 2, 37 + by, 14, 14, '#f0e9da'); ponBooster(g, n, der ? 2 * x + AN - bx - 9 : bx + 9, 44 + by, { entra: 13 }); if (p.b[n] > 1) letra(g, 'x' + p.b[n], der ? 2 * x + AN - bx - 9 : bx + 9, 51 + by, { al: .5 }); bx += 21; }
       if (p.combo > 1 && p.comboT) { letra(g, p.combo + ' GOLPES', der ? W - 14 : 14, 74, { f: 'g', c: '#ffd23f', al: der ? 1 : 0 }); }
@@ -371,7 +387,7 @@ class Pelea {
     g.fillStyle = '#16101e'; g.fillRect(W / 2 - 16, 5, 32, 19); g.fillStyle = '#f0e9da'; g.fillRect(W / 2 - 15, 6, 30, 17); g.fillStyle = '#33234a'; g.fillRect(W / 2 - 14, 7, 28, 15);
     const s = Math.ceil(this.reloj / 60); letra(g, String(s).padStart(2, '0'), W / 2, 10, { f: 'g', al: .5, c: s <= 10 && s & 1 ? '#ff6a4a' : '#ffffff' });
     const cartel = (s, c, y = 84, z = 2) => letra(g, s, W / 2, y, { f: 'g', al: .5, c, z });
-    if (this.fase === 'entra') this.ft < 65 ? cartel(this.P[0].ganados === 1 && this.P[1].ganados === 1 ? 'ÚLTIMO ROUND' : 'ROUND ' + this.round, '#ffffff') : cartel('¡A LAS PIÑAS!', '#ffd23f', 84, 2 + (this.ft < 70 ? 1 : 0));
-    if (this.fase === 'fin') { if (this.ft > 8 && this.ft < 120) cartel(this.porTiempo ? '¡TIEMPO!' : '¡NOCAUT!', '#ff6a4a', 78, 3); if (this.ft >= 124) { cartel(this.gano ? 'GANA' : 'EMPATE', '#ffffff', 66, 1); if (this.gano) cartel(this.gano.p.nombre, '#ffd23f', 80); if (this.perfecto) cartel('¡NI UN RASGUÑO!', '#8fe08a', 104, 1); } }
+    if (this.fase === 'entra') this.ft < 65 ? cartel(this.rotulo && this.round === 1 ? this.rotulo : this.P[0].ganados === 1 && this.P[1].ganados === 1 ? 'ÚLTIMO ROUND' : 'ROUND ' + this.round, '#ffffff') : cartel('¡A LAS PIÑAS!', '#ffd23f', 84, 2 + (this.ft < 70 ? 1 : 0));
+    if (this.fase === 'fin' && !this.termino) { if (this.ft > 8 && this.ft < 120) cartel(this.porTiempo ? '¡TIEMPO!' : '¡NOCAUT!', '#ff6a4a', 78, 3); if (this.ft >= 124) { cartel(this.gano ? 'GANA' : 'EMPATE', '#ffffff', 66, 1); if (this.gano) cartel(this.gano.p.nombre, '#ffd23f', 80); if (this.perfecto) cartel('¡NI UN RASGUÑO!', '#8fe08a', 104, 1); } }
   }
 }
