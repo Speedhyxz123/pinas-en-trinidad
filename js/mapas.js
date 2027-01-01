@@ -1,7 +1,8 @@
 // Los mapas: capas de arte/mapas (salen de herramientas/mapas.py) mas lo que se mueve solo.
 // Para sumar uno: imagen en herramientas/origen, un bloque en mapas.py y un bloque aca.
 const W = 384, H = 216;
-const azar = (a, b) => a + Math.random() * (b - a), entero = Math.floor, elige = L => L[entero(Math.random() * L.length)];
+let dado = Math.random;                                   // online se cambia por uno con semilla, para que a los dos les salga lo mismo
+const azar = (a, b) => a + dado() * (b - a), entero = Math.floor, elige = L => L[entero(dado() * L.length)];
 const imagen = f => { const i = new Image(); i.src = 'arte/' + f; return i; };
 
 /* cosas vivas */

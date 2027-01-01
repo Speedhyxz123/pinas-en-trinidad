@@ -50,10 +50,9 @@ const vuelta = (n, d, m) => (n + d + m) % m;
 const pTitulo = {
   i: 0, m: entero(Math.random() * MAPAS.length), entra() { Sonido.tema = 'menu'; },
   get L() { return ['uno', ...(telefono ? [] : ['dos']), 'online', 'viste', 'rival', 'sonido', 'controles', 'ayuda']; },   // en telefono no se juega de a dos (pedido del usuario)
-  texto: k => ({ uno: 'UN JUGADOR', dos: 'DOS JUGADORES', viste: 'PERSONALIZAR', rival: 'RIVAL: ' + NIVELES[memoria.dificultad].nombre, sonido: 'SONIDO: ' + ['NO', 'SIN MÚSICA', 'SÍ'][memoria.sonido], controles: 'CONTROLES', ayuda: 'CÓMO SE JUEGA' })[k],
+  texto: k => ({ uno: 'UN JUGADOR', dos: 'DOS JUGADORES', online: 'ONLINE', viste: 'PERSONALIZAR', rival: 'RIVAL: ' + NIVELES[memoria.dificultad].nombre, sonido: 'SONIDO: ' + ['NO', 'SIN MÚSICA', 'SÍ'][memoria.sonido], controles: 'CONTROLES', ayuda: 'CÓMO SE JUEGA' })[k],
   hace(i, s = 1) {
-    this.i = i; const k = this.L[i]; if (k === 'online') { Sonido.suena('cubre'); avisa('El modo online llega próximamente'); return; }   // bloqueado hasta que exista
-    Sonido.suena('acepta'); if (k === 'uno' || k === 'dos') { modo = k === 'dos' ? 2 : 1; va(pElige); } else if (k === 'viste') va(pElige, true); else if (k === 'rival') { memoria.dificultad = vuelta(memoria.dificultad, s, 3); guarda(); } else if (k === 'sonido') { memoria.sonido = vuelta(memoria.sonido, s, 3); Sonido.nivel(); guarda(); } else va(k === 'controles' ? pControles : pAyuda);
+    this.i = i; const k = this.L[i]; Sonido.suena('acepta'); if (k === 'online') va(pOnline); else if (k === 'uno' || k === 'dos') { modo = k === 'dos' ? 2 : 1; va(pElige); } else if (k === 'viste') va(pElige, true); else if (k === 'rival') { memoria.dificultad = vuelta(memoria.dificultad, s, 3); guarda(); } else if (k === 'sonido') { memoria.sonido = vuelta(memoria.sonido, s, 3); Sonido.nivel(); guarda(); } else va(k === 'controles' ? pControles : pAyuda);
   },
   paso(n) { MAPAS[this.m].paso(); if (tic % 900 === 899) this.m = vuelta(this.m, 1, MAPAS.length); if (n.arr || n.aba) { this.i = vuelta(this.i, n.aba ? 1 : -1, this.L.length); Sonido.suena('mueve'); } if (n.ok) this.hace(this.i); else if ((n.izq || n.der) && ['rival', 'sonido'].includes(this.L[this.i])) this.hace(this.i, n.der ? 1 : -1); },
   dibuja() {
@@ -61,10 +60,8 @@ const pTitulo = {
     const F = PERSONAJES.filter(p => !p.libre).reverse(); muneco(aspectoDe(F[(this.m * 2) % F.length]), 62, 206, 1, 'quieto'); muneco(aspectoDe(F[(this.m * 2 + 1) % F.length]), W - 62, 206, -1, 'quieto');
     const b = Math.round(Math.sin(tic * .05) * 1.5); letra(G, NOMBRE[0], W / 2, 14 + b, { f: 'g', z: 2, al: .5 }); letra(G, NOMBRE[1], W / 2, 38 + b, { f: 'g', z: 4, al: .5, c: '#ffd23f' });
     this.L.forEach((k, i) => {
-      const n = this.L.length, an = 116 / n, y = 82 + i * an | 0, h = n > 7 ? 11 : 13, on = i === this.i, x = W / 2 - 78, m = h - 11 >> 1, ce = k === 'online'; panel(x, y, 156, h, ce ? (on ? '#5a4a5e' : '#2a2236') : on ? '#c9343a' : '#33234a', on ? '#ffd23f' : ce ? '#5a4a78' : '#8a7a98'); zona(x, y - 2, 156, an, () => this.hace(i));
-      if (!ce) { letra(G, this.texto(k), W / 2, y + 2 + m, { f: 'g', al: .5, b: on ? '#16101e' : null }); return; }
-      G.fillStyle = '#b9a9c8'; G.fillRect(x + 13, y + 1 + m, 5, 1); G.fillRect(x + 12, y + 2 + m, 1, 3); G.fillRect(x + 18, y + 2 + m, 1, 3); G.fillRect(x + 11, y + 5 + m, 9, 5); G.fillStyle = '#2a2236'; G.fillRect(x + 15, y + 6 + m, 1, 2);   // candado
-      letra(G, 'ONLINE', x + 28, y + 2 + m, { f: 'g', b: null, c: '#b9a9c8' }); letra(G, 'Próximamente', x + 147, y - 1 + m, { al: 1, b: null, c: '#ffd23f' });
+      const n = this.L.length, an = 116 / n, y = 82 + i * an | 0, h = n > 7 ? 11 : 13, on = i === this.i, x = W / 2 - 78, m = h - 11 >> 1; panel(x, y, 156, h, on ? '#c9343a' : '#33234a', on ? '#ffd23f' : '#8a7a98'); zona(x, y - 2, 156, an, () => this.hace(i));
+      letra(G, this.texto(k), W / 2, y + 2 + m, { f: 'g', al: .5, b: on ? '#16101e' : null });
     });
     pie(joysticks().length ? 'Joystick listo · ' + nomBoton(joysticks()[0], 0) + ' para elegir' : 'Flechas para moverte · Enter para elegir', 'Tocá para elegir');
   }
@@ -85,10 +82,10 @@ const pElige = {
   entra(solo) { this.solo = !!solo; this.turno = 0; this.i = elegidos[0]; if (!this.L.includes(this.i)) this.i = this.L[0]; Sonido.tema = 'menu'; },
   acepta() {
     Sonido.suena('acepta'); if (this.solo) { elegidos[0] = this.i; return va(pViste, this.i, () => { va(pElige, true); }); }
-    elegidos[this.turno] = this.i; if (this.turno) va(pMapa); else { this.turno = 1; this.i = elegidos[1]; }
+    elegidos[this.turno] = this.i; if (Red.sala) { if (Red.yo) Red.listo(); else va(pMapa); return; } if (this.turno) va(pMapa); else { this.turno = 1; this.i = elegidos[1]; }
   },
   viste() { if (!PERSONAJES[this.i].libre) { avisa('Solo se personalizan los tres pelados'); return; } const { turno: t, i, solo } = this; Sonido.suena('acepta'); va(pViste, i, () => { va(pElige, solo); this.turno = t; this.i = i; }); },
-  atras() { Sonido.suena('vuelve'); if (this.turno) { this.turno = 0; this.i = elegidos[0]; } else va(pTitulo); },
+  atras() { Sonido.suena('vuelve'); if (this.turno) { this.turno = 0; this.i = elegidos[0]; } else if (Red.sala) Red.sale(); else va(pTitulo); },
   paso(n) {
     MAPAS[mapaN].paso();
     if (n.izq || n.der) { const L = this.L; this.i = L[vuelta(L.indexOf(this.i), n.der ? 1 : -1, L.length)]; Sonido.suena('mueve'); }
@@ -167,7 +164,7 @@ const pNombre = {                                        // teclado propio: anda
   }
 };
 const pMapa = {
-  entra() { this.t = 0; }, empieza() { Sonido.suena('acepta'); va(pPelea); },
+  entra() { this.t = 0; }, empieza() { Sonido.suena('acepta'); if (Red.sala) Red.listo(); else va(pPelea); },
   paso(n) { MAPAS[mapaN].paso(); if (n.izq || n.der) { mapaN = vuelta(mapaN, n.der ? 1 : -1, MAPAS.length); Sonido.suena('mueve'); } if (n.ok) this.empieza(); else if (n.extra) { mapaN = entero(Math.random() * MAPAS.length); this.empieza(); } else if (n.no) { Sonido.suena('vuelve'); va(pElige); } },
   dibuja() {
     const m = MAPAS[mapaN]; m.dibuja(G); letra(G, 'ELEGÍ EL MAPA', W / 2, 8, { f: 'g', al: .5 }); G.fillStyle = 'rgba(30,18,52,.78)'; G.fillRect(0, 126, W, 90);
@@ -177,30 +174,32 @@ const pMapa = {
   }
 };
 const pPelea = {
-  entra() { const [a, b] = elegidos.map(i => PERSONAJES[i]), A = aspectoDe(a); this.j = new Pelea(MAPAS[mapaN], new Peleador(a, A, 0, false), new Peleador(b, a === b ? aspectoAlterno(A) : aspectoDe(b), 1, modo === 1)); this.quieto = false; this.i = 0; Sonido.tema = 'pelea'; },
+  entra(red) { this.red = red || null; this.quieto = false; this.i = 0; Sonido.tema = 'pelea'; if (red) { modo = 1; this.j = red.j; return; } const [a, b] = elegidos.map(i => PERSONAJES[i]), A = aspectoDe(a); this.j = new Pelea(MAPAS[mapaN], new Peleador(a, A, 0, false), new Peleador(b, a === b ? aspectoAlterno(A) : aspectoDe(b), 1, modo === 1)); },
   ayuda() {                                              // con que se juega, a la vista en la pausa
     const T = memoria.teclas, J = joysticks(), corta = (q, nom, mueve) => `${q}: ${mueve} mover · ` + [['pina', 'piña'], ['patada', 'patada'], ['cubre', 'cubrirse'], ['poder', 'poder']].map(([k, s]) => nom(k) + ' ' + s).join(' · ');
     const L = tactil ? ['Palanca: mover, saltar y agacharse · CORRE: mantenelo apretado', 'Tamaño, lado y palanca fija: en CONTROLES'] : T.map((t, i) => { const m = ['izq', 'der', 'arr', 'aba'].map(k => t[k]); return corta(modo === 2 ? 'Jugador ' + (i + 1) : 'Teclado ' + (i + 1), k => nomTecla(t[k]), m.every(c => c.startsWith('Arrow')) ? 'Flechas' : m.map(nomTecla).join(' ')); });
     J.forEach((p, i) => L.push(corta('Joystick' + (J.length > 1 ? ' ' + (i + 1) : ''), k => nomBoton(p, memoria.botones[i][k]), 'Palanca')));
     const h = L.length * 11 + 3; G.fillStyle = 'rgba(22,16,30,.85)'; G.fillRect(0, H - h, W, h); L.forEach((s, i) => letra(G, s, W / 2, H - h + 1 + i * 11, { al: .5, b: null, c: '#f0e9da' }));
   },
-  op: ['SEGUIR', 'CONTROLES', 'REVANCHA', 'CAMBIAR MAPA', 'CAMBIAR PELEADORES', 'MENÚ PRINCIPAL'], get L() { return this.j.termino ? this.op.slice(2) : this.op; },
-  hace(s) { Sonido.suena('acepta'); if (s === 'SEGUIR') this.quieto = false; else if (s === 'CONTROLES') va(pControles, true); else va({ REVANCHA: pPelea, 'CAMBIAR MAPA': pMapa, 'CAMBIAR PELEADORES': pElige, 'MENÚ PRINCIPAL': pTitulo }[s]); },
+  op: ['SEGUIR', 'CONTROLES', 'REVANCHA', 'CAMBIAR MAPA', 'CAMBIAR PELEADORES', 'MENÚ PRINCIPAL'], get L() { return this.red ? (this.j.termino ? ['REVANCHA', 'CAMBIAR PELEADOR', 'SALIR DE LA SALA'] : ['SEGUIR', 'SALIR DE LA SALA']) : this.j.termino ? this.op.slice(2) : this.op; },
+  hace(s) { Sonido.suena('acepta'); if (s === 'SEGUIR') this.quieto = false; else if (this.red && s === 'REVANCHA') Red.listo(); else if (s === 'CAMBIAR PELEADOR') va(pElige); else if (s === 'SALIR DE LA SALA') Red.sale(); else if (s === 'CONTROLES') va(pControles, true); else va({ REVANCHA: pPelea, 'CAMBIAR MAPA': pMapa, 'CAMBIAR PELEADORES': pElige, 'MENÚ PRINCIPAL': pTitulo }[s]); },
   paso(n, C) {
+    if (this.red && !this.j.termino) this.red.paso(this.quieto || n.esc ? VACIO : suma(C[0], C[1]));   // online la pelea no se frena con el menu abierto
     if (this.quieto || this.j.termino) { if (this.j.termino) this.j.P.forEach(p => p.t++); if (n.arr || n.aba) { this.i = vuelta(this.i, n.aba ? 1 : -1, this.L.length); Sonido.suena('mueve'); } if (n.ok) this.hace(this.L[this.i]); else if (n.no && !this.j.termino) this.quieto = false; return; }
     if (n.esc) { this.quieto = true; this.i = 0; Sonido.suena('vuelve'); return; }
+    if (this.red) { if (this.j.termino) this.i = 0; return; }
     this.j.paso(modo === 1 ? [suma(C[0], C[1]), VACIO] : C); if (this.j.termino) this.i = 0;
   },
   dibuja() {
-    this.j.dibuja(G); if (!this.quieto && !this.j.termino) return; G.fillStyle = 'rgba(30,18,52,.5)'; G.fillRect(0, 0, W, H);
-    const [a, b] = this.j.P, g = a.ganados > b.ganados ? a : b; if (this.j.termino) { letra(G, '¡GANÓ ' + g.p.nombre + '!', W / 2, 54, { f: 'g', al: .5, c: '#ffd23f' }); letra(G, `${a.ganados} a ${b.ganados}`, W / 2, 70, { al: .5 }); } else { letra(G, 'PAUSA', W / 2, 42, { f: 'g', z: 2, al: .5 }); this.ayuda(); }
+    this.j.dibuja(G); this.red?.dibuja(G); if (!this.quieto && !this.j.termino) return; G.fillStyle = 'rgba(30,18,52,.5)'; G.fillRect(0, 0, W, H);
+    const [a, b] = this.j.P, g = a.ganados > b.ganados ? a : b; if (this.j.termino) { letra(G, '¡GANÓ ' + g.p.nombre + '!', W / 2, 54, { f: 'g', al: .5, c: '#ffd23f' }); letra(G, `${a.ganados} a ${b.ganados}`, W / 2, 70, { al: .5 }); } else { letra(G, this.red ? 'MENÚ' : 'PAUSA', W / 2, 42, { f: 'g', z: 2, al: .5 }); if (this.red) letra(G, 'Ojo: online la pelea sigue', W / 2, 112, { al: .5, c: '#ffd23f' }); else this.ayuda(); }
     this.L.forEach((s, i) => { const y = this.j.termino ? 88 + i * 18 : 66 + i * 17, on = i === this.i; panel(W / 2 - 78, y, 156, 13, on ? '#c9343a' : '#33234a', on ? '#ffd23f' : '#8a7a98'); letra(G, s, W / 2, y + 3, { f: 'g', al: .5, b: null }); zona(W / 2 - 78, y - 2, 156, 17, () => this.hace(s)); });
   }
 };
 
 /* reloj: pasos fijos de 1/60 aunque la pantalla vaya a otra velocidad */
 function paso() {
-  if (hayQueGirar()) { if (P === pPelea && !P.quieto && !P.j.termino) { P.quieto = true; P.i = 0; } sueltaTodo(); raton = []; abajo.clear(); toques.clear(); muestraTacto(); return; }   // con el telefono parado no arranca ni sigue
+  if (hayQueGirar()) { if (P === pPelea && P.red && !P.j.termino) P.red.paso(VACIO); if (P === pPelea && !P.red && !P.quieto && !P.j.termino) { P.quieto = true; P.i = 0; } sueltaTodo(); raton = []; abajo.clear(); toques.clear(); muestraTacto(); return; }   // con el telefono parado no arranca ni sigue
   tic++; const [C, M] = mandos(), n = {}; for (const k in M) n[k] = M[k] && previo && !previo[k] ? 1 : 0; previo = M;   // n: solo lo recien apretado
   n.esc = P === pPelea && !P.quieto && !P.j.termino ? n.inicio : n.no; muestraTacto();
   if (raton.length) { raton.shift()(); return; } P.paso(n, C);

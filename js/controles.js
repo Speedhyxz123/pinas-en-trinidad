@@ -39,9 +39,9 @@ let modoTacto = '';
 function muestraTacto() {                                // con el telefono parado sobra lugar: los botones tambien manejan los menus
   const pelea = P === pPelea && !P.quieto && !P.j.termino, menu = !pelea && ALTO > ANCHO, v = tactil && (pelea || menu);
   if (v) {
-    const b = k => document.querySelector(`#botones [data-a=${k}]`), p = PERSONAJES[elegidos[0]], extra = P === pElige && !P.solo && PERSONAJES[P.i].libre ? 'VESTIR' : P === pMapa ? 'AZAR' : P === pNombre ? 'BORRAR' : '', m = menu + extra + p.id;
+    const b = k => document.querySelector(`#botones [data-a=${k}]`), p = pelea ? P.j.P[miLado()].p : PERSONAJES[elegidos[0]], extra = P === pElige && !P.solo && PERSONAJES[P.i].libre ? 'VESTIR' : P === pMapa ? 'AZAR' : P === pNombre ? 'BORRAR' : '', m = menu + extra + p.id;
     if (m !== modoTacto) { modoTacto = m; $('tactil').classList.toggle('menu', menu); b('pina').textContent = menu ? 'ELEGIR' : 'PIÑA'; b('cubre').textContent = menu ? 'VOLVER' : 'CUBRE'; b('patada').textContent = menu ? extra : 'PATADA'; b('patada').hidden = menu && !extra; b('corre').hidden = menu; b('poder').hidden = menu || !p.poder; b('poder').textContent = p.boton || ''; }
-    if (!menu) { const y = pPelea.j.P[0], c = Math.round((y.forma ? y.forma / FORMA : y.carga) * 50) * 2 + '%', q = b('poder'); if (q.dataset.c !== c) { q.dataset.c = c; q.style.setProperty('--c', c); } q.classList.toggle('listo', y.listo); }
+    if (!menu) { const y = pPelea.j.P[miLado()], c = Math.round((y.forma ? y.forma / FORMA : y.carga) * 50) * 2 + '%', q = b('poder'); if (q.dataset.c !== c) { q.dataset.c = c; q.style.setProperty('--c', c); } q.classList.toggle('listo', y.listo); }
   }
   if ($('tactil').hidden === !v) return; $('tactil').hidden = !v; if (!v) sueltaTodo(); }
 function vistaTacto() { const t = memoria.tactil; $('tactil').className = 'm' + t.medida + (t.zurdo ? ' zurdo' : ''); modoTacto = ''; }
@@ -74,22 +74,23 @@ addEventListener('pointerup', e => {                     // los telefonos solo d
   const r = document.documentElement; try { r.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { }); } catch (x) { }
 }, true);
 addEventListener('contextmenu', e => { if (tactil) e.preventDefault(); });
+let antesDeVibrar = null; const miLado = () => pPelea.red ? pPelea.red.yo : 0;   // online uno puede ser el de la derecha
 function vibra(lado, fuerte) {
-  if (!memoria.tactil.vibra) return; if (tactil && lado === 0) try { navigator.vibrate?.(fuerte ? 60 : 22); } catch (e) { }
-  const L = joysticks(); L.forEach((p, i) => { if (deQuien(i, L.length) === lado || (modo === 1 && lado === 0)) p.vibrationActuator?.playEffect?.('dual-rumble', { duration: fuerte ? 200 : 90, strongMagnitude: fuerte ? .9 : .4, weakMagnitude: .5 }).catch(() => { }); });
+  if (!memoria.tactil.vibra || (antesDeVibrar && !antesDeVibrar(lado))) return; const mio = lado === miLado(); if (tactil && mio) try { navigator.vibrate?.(fuerte ? 60 : 22); } catch (e) { }
+  const L = joysticks(); L.forEach((p, i) => { if ((modo === 2 && deQuien(i, L.length) === lado) || (modo === 1 && mio)) p.vibrationActuator?.playEffect?.('dual-rumble', { duration: fuerte ? 200 : 90, strongMagnitude: fuerte ? .9 : .4, weakMagnitude: .5 }).catch(() => { }); });
 }
 
 /* lectura de cada paso: C para pelear, M para los menus */
 const abajo = new Set(), toques = new Set();             // toques: lo apretado desde el ultimo paso, asi no se pierde uno muy corto
 addEventListener('keydown', e => {
-  if (P === pNombre && P.tecla(e)) { Sonido.prende(); e.preventDefault(); return; }
+  if ((P === pNombre || P === pOnline) && P.tecla(e)) { Sonido.prende(); e.preventDefault(); return; }
   Sonido.prende(); if (/^(Arrow|Space|Tab|Alt|Backspace)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   if (e.key.length === 1 && e.key !== ' ') memoria.nombres[e.code] = e.key.toUpperCase();
   if (P === pControles && P.espera) { P.tecla(e.code); return; }
   if (tactil) usaTacto(false); abajo.add(e.code); toques.add(e.code);
 });
 addEventListener('keyup', e => abajo.delete(e.code));
-addEventListener('blur', () => { abajo.clear(); sueltaTodo(); if (P === pPelea) pPelea.quieto = true; });
+addEventListener('blur', () => { abajo.clear(); sueltaTodo(); if (P === pPelea && !pPelea.red) pPelea.quieto = true; });
 const hay = k => abajo.has(k) || toques.has(k);
 function mandos() {
   const C = [{ ...VACIO }, { ...VACIO }], M = { izq: 0, der: 0, arr: 0, aba: 0, ok: 0, no: 0, extra: 0, inicio: 0 }, L = detecta();

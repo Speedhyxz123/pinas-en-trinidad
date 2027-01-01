@@ -106,7 +106,7 @@ class Peleador {
   }
   recibe(n, de, J, px, py, s = de.d) {
     const A = ATAQUES[n], cubierto = (this.e === 'bloqueo' || (this.e === 'libre' && this.prev.cubre && this.y === 0)) && s !== this.d && (!A.bajo || this.agachado);
-    let dano = A.dano * de.p.fuerza * (1 + .25 * de.b.vino) * .8 ** this.b.dulce;
+    let dano = A.dano * de.p.fuerza * (1 + .25 * de.b.vino) ; for (let i = 0; i < this.b.dulce; i++) dano *= .8;
     de.pego = 1; if (!A.poder) { de.suma(A.dano * POR_GOLPE * (cubierto ? .3 : 1)); de.sube = 12; }
     if (cubierto) { this.vida = Math.max(1, this.vida - dano * .12); this.e = 'bloqueo'; this.atur = 13; this.vx = s * A.emp * 1.3; J.chispa(px, py, '#bfe4ff', 5); J.pausa = 4; Sonido.suena('cubre'); vibra(this.lado, 0); return; }
     de.combo = de.comboT ? de.combo + 1 : 1; de.comboT = 48; dano *= Math.max(.55, 1 - (de.combo - 1) * .1); this.vida = Math.max(0, this.vida - dano); this.combo = 0; if (this.atq && ATAQUES[this.atq].poder && !this.p.otra && this.t < ATAQUES[this.atq].ini) this.carga = .5; this.atq = null; this.corre = 0; this.brillo = 5;
@@ -160,7 +160,7 @@ class Pelea {
   constructor(mapa, a, b) { this.m = mapa; this.P = [a, b]; this.round = 1; this.empieza(); }
   empieza() { this.P.forEach(p => p.nuevo()); Object.assign(this, { reloj: 60 * 60, fase: 'entra', ft: 0, chispas: [], textos: [], sacude: 0, pausa: 0, booster: null, prox: 300, lento: 0, ondas: [], tentaculos: [], tiros: [], rayos: [] }); }
   truena(p) { Sonido.suena('rapea'); this.rayos.push({ de: p, x: 0, t: 0 }); }
-  insulta(p) { const L = [...INSULTOS].sort(() => Math.random() - .5); for (let i = 0; i < 3; i++) this.tiros.push({ de: p, n: 'insulto', s: L[i], x: p.x + p.d * 20, y: p.y - 66 + i * 7, d: p.d, v: 4.6, espera: i * 13, t: 0, an: 14 }); }
+  insulta(p) { const L = [...INSULTOS]; for (let i = L.length - 1; i > 0; i--) { const k = entero(dado() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; } for (let i = 0; i < 3; i++) this.tiros.push({ de: p, n: 'insulto', s: L[i], x: p.x + p.d * 20, y: p.y - 66 + i * 7, d: p.d, v: 4.6, espera: i * 13, t: 0, an: 14 }); }
   patea(p) { Sonido.suena('pelota'); Sonido.suena('fuego'); this.tiros.push({ de: p, n: 'pelotazo', x: p.x + p.d * 34, y: p.y - 25, vy: -1.4, d: p.d, v: 6.4, espera: 0, t: 0, an: 10, al: 9 }); this.sacude = 2; }
   pasoTiros() {
     for (const q of this.tiros) {

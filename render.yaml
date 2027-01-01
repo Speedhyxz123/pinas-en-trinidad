@@ -1,0 +1,14 @@
+# Servidor del modo online en Render (solo las salas; el juego sigue en GitHub Pages)
+services:
+  - type: web
+    runtime: node
+    name: pinas-en-trinidad
+    plan: free
+    region: virginia
+    rootDir: servidor
+    buildCommand: npm ci
+    startCommand: node servidor.js
+    healthCheckPath: /salud
+    buildFilter:
+      paths:
+        - servidor/**
