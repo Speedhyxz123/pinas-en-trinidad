@@ -84,6 +84,8 @@ const MAPAS = [
     encima(g, t, j) { Canon.dibuja(g, this, j); } },
   { id: 'hotel', nombre: 'GRAN HOTEL FLORES', dato: 'Ojo: se derrumba con los golpes', escena: 'escombro', etapas: 6, piso: 207, nubes: [[8, 2, 102, 26], [8, 46, 58, 19], [272, 2, 88, 24], [338, 26, 42, 14]],
     encima(g, t, j) { Hotel.dibuja(g, this, t, j); } },
+  { id: 'terminal', nombre: 'TERMINAL GUYUNUSA', dato: 'Ojo: pasan ómnibus, ¡saltalos!', escena: 'omnibus', piso: 205, nubes: [[8, 2, 102, 26], [8, 46, 58, 19], [272, 2, 88, 24], [338, 26, 42, 14]], palomas: [174, 181], cuantas: 4,
+    encima(g, t) { const v = t % 900 < 520, c = v ? [[126, '#3fe08a']] : t % 900 < 600 ? [[120, '#ffd23f']] : [[107, '#ff4a3a']]; g.fillStyle = '#2a2434'; for (const y of [106, 112, 118]) g.fillRect(364, y, 5, 4); g.fillStyle = c[0][1]; g.fillRect(364, v ? 118 : t % 900 < 600 ? 112 : 106, 5, 4); } },   // el semaforo de la esquina
 ];
 for (const m of MAPAS) {
   m.img = { fondo: imagen(`mapas/${m.arte || m.id}_fondo.png`), nubes: imagen(`mapas/${m.arte || m.id}_nubes.png`), frente: imagen(`mapas/${m.arte || m.id}_frente.png`) };

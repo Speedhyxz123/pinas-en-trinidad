@@ -1,7 +1,8 @@
 // El clima: se elige antes de pelear y solo cambia como se ve y como suena. No toca las reglas ni usa dado(): todo sale del reloj del mapa.
 // Viaja como texto, por ejemplo "noche lluvia". Vacio = el mapa tal cual, como en los menus.
 const HORAS = [['dia', 'Día'], ['noche', 'Noche']], CIELOS = [['despejado', 'Despejado'], ['nublado', 'Nublado'], ['ventoso', 'Ventoso'], ['lluvia', 'Lluvia'], ['tormenta', 'Tormenta']];
-if (!memoria.clima || !HORAS[memoria.clima.hora] || !CIELOS[memoria.clima.cielo]) memoria.clima = { hora: 0, cielo: 0 };
+// El numero que sigue al ultimo es "al azar": viaja como "azar" y se sortea en cada pelea
+if (!memoria.clima || !(memoria.clima.hora >= 0 && memoria.clima.hora <= HORAS.length) || !(memoria.clima.cielo >= 0 && memoria.clima.cielo <= CIELOS.length)) memoria.clima = { hora: 0, cielo: 0 };
 const RELAMPAGO = 430;                                    // cada cuanto cae uno, en la tormenta
 // Lo que se prende de noche. luces: [x, y, radio, color]; prendido: pedazos del dibujo que no se oscurecen [x, y, ancho, alto]; ventanas: se tiñen de amarillo
 const CALIDA = '255,196,92', LUCES = {
@@ -12,6 +13,7 @@ const CALIDA = '255,196,92', LUCES = {
   placita: { luces: [[108, 92, 24, CALIDA], [221, 86, 12, CALIDA], [65, 128, 16, CALIDA], [100, 126, 18, CALIDA], [136, 124, 20, CALIDA]], prendido: [[54, 118, 26, 24], [88, 108, 64, 34]] },
   centenario: { luces: [[30, 85, 14, CALIDA], [237, 75, 14, CALIDA], [42, 56, 14, CALIDA], [183, 92, 20, CALIDA], [295, 38, 14, CALIDA]] },
   cuartel: { luces: [[130, 122, 16, CALIDA], [252, 122, 16, CALIDA], [190, 92, 14, CALIDA], [330, 132, 18, CALIDA]], ventanas: [[144, 125, 108, 10], [322, 130, 20, 11]] },
+  terminal: { luces: [[154, 111, 18, CALIDA], [198, 111, 18, CALIDA], [242, 111, 18, CALIDA], [30, 87, 16, CALIDA]], prendido: [[127, 88, 168, 15]], ventanas: [[173, 117, 86, 54], [305, 85, 41, 22], [291, 136, 16, 22], [328, 136, 18, 22], [114, 109, 11, 7]] },
   hotel: { luces: [], prendido: [[46, 66, 292, 32], [46, 100, 292, 92], [96, 10, 32, 11], [144, 10, 32, 11], [242, 32, 32, 11], [290, 54, 32, 11], [350, 100, 32, 36]] },
 };
 const capaDe = () => { const q = document.createElement('canvas'); q.width = W; q.height = H; const g = q.getContext('2d'); g.imageSmoothingEnabled = false; return [q, g]; };
@@ -19,9 +21,10 @@ const TONO_DIA = { nublado: [206, 210, 224], lluvia: [170, 178, 204], tormenta: 
 const NUBARRON = { nublado: ['#8e94aa', '#aeb4c6', '#cdd2de'], lluvia: ['#666d86', '#7e86a0', '#99a1b6'], tormenta: ['#3c3f5a', '#50546f', '#676c88'], noche: ['#1d2140', '#272c50', '#333a62'] };
 const Clima = {
   capa: null, copia: null,
-  texto: () => HORAS[memoria.clima.hora][0] + ' ' + CIELOS[memoria.clima.cielo][0],
-  nombre: () => HORAS[memoria.clima.hora][1] + ', ' + CIELOS[memoria.clima.cielo][1].toLowerCase(),
-  limpia(s) { const [h, c] = String(s || '').split(' '); return HORAS.some(q => q[0] === h) && CIELOS.some(q => q[0] === c) ? h + ' ' + c : ''; },   // lo que manda el otro se revisa
+  texto: () => (HORAS[memoria.clima.hora]?.[0] || 'azar') + ' ' + (CIELOS[memoria.clima.cielo]?.[0] || 'azar'),
+  sortea(s, r = Math.random) { const [h, c] = s.split(' '), q = L => L[r() * L.length | 0][0]; return s && (h === 'azar' ? q(HORAS) : h) + ' ' + (c === 'azar' ? q(CIELOS) : c); },   // online r sale de la semilla de la pelea: a los dos les toca lo mismo
+  muestra(gira) { const { hora: h, cielo: c } = memoria.clima, k = gira ? entero(tic / 80) : 0; return (HORAS[h] || HORAS[entero(k / 5) % 2])[0] + ' ' + (CIELOS[c] || CIELOS[k % 5])[0]; },   // fondo de los menus: al azar, va pasando por todos
+  limpia(s) { const [h, c] = String(s || '').split(' '), va = (L, x) => x === 'azar' || L.some(q => q[0] === x); return va(HORAS, h) && va(CIELOS, c) ? h + ' ' + c : ''; },   // lo que manda el otro se revisa
   lee(s) { const [h, c] = s.split(' '); return { noche: h === 'noche', c, agua: c === 'lluvia' || c === 'tormenta', gris: c === 'nublado' || c === 'lluvia' || c === 'tormenta' }; },
   destello(t) { const k = t % RELAMPAGO; return k < 5 ? 1 - k / 8 : k > 9 && k < 18 ? .75 - (k - 9) / 13 : 0; },
   paso(m) { if (m.clima.endsWith('tormenta') && m.t % RELAMPAGO === 26) Sonido.suena('truenolejos'); },
@@ -101,26 +104,4 @@ const Clima = {
       for (let i = 0; i < (viento ? 18 : 7); i++) { const x = (i * 71 + t * (3.4 + i % 4 * .7)) % (W + 40) - 20, y = 24 + i * 53 % (piso - 34) + Math.sin(t * .07 + i * 2) * 11, a = (t + i * 5) % 12 < 6; g.fillStyle = C[i % C.length]; g.fillRect(Math.round(x), Math.round(y), a ? 3 : 2, a ? 1 : 2); }
     }
   },
-
-  /* los botones para elegirlo. foco: 0 momento, 1 cielo, otro = ninguno */
-  cambia(f, d) { const k = f ? 'cielo' : 'hora'; memoria.clima[k] = vuelta(memoria.clima[k], d, f ? CIELOS.length : HORAS.length); guarda(); Sonido.suena('mueve'); },
-  filas(y, foco) {
-    [['Momento', HORAS, 'hora'], ['Clima', CIELOS, 'cielo']].forEach(([s, L, k], f) => {
-      const b = y + f * 17; letra(G, s, 12, b, { b: null, c: foco === f ? '#ffd23f' : '#d9cbe6' });
-      L.forEach(([, n], i) => {
-        const x = 66 + i * 62, on = memoria.clima[k] === i; panel(x, b, 57, 11, on ? '#c9343a' : '#33234a', foco === f && on ? (tic & 16 ? '#ffffff' : '#ffd23f') : on ? '#ffd23f' : '#8a7a98'); letra(G, n, x + 29, b, { al: .5, b: null });
-        zona(x - 2, b - 3, 62, 17, () => { memoria.clima[k] = i; guarda(); Sonido.suena('mueve'); });
-      });
-    });
-  },
-};
-// Pantalla aparte para los modos que no pasan por la de elegir mapa (torres e infinito)
-const pClima = {
-  entra(mapa, sigue, atras) { Object.assign(this, { mapa, sigue, atras, f: 0 }); },
-  listo() { Sonido.suena('acepta'); this.sigue(); },
-  paso(n) { MAPAS[this.mapa].paso(); if (n.arr || n.aba) { this.f = 1 - this.f; Sonido.suena('mueve'); } if (n.izq || n.der) Clima.cambia(this.f, n.der ? 1 : -1); if (n.ok) this.listo(); else if (n.no) { Sonido.suena('vuelve'); this.atras(); } },
-  dibuja() {
-    const m = MAPAS[this.mapa]; m.dibuja(G, undefined, Clima.texto()); Clima.adelante(G, Clima.texto(), tic, m.piso); letra(G, 'ELEGÍ EL CLIMA', W / 2, 8, { f: 'g', al: .5 }); G.fillStyle = 'rgba(30,18,52,.78)'; G.fillRect(0, 128, W, 88);
-    Clima.filas(136, this.f); boton('LISTO', W / 2 - 50, 178, 100, true, () => this.listo(), 16); volver(() => this.atras()); pie('Arriba y abajo: fila · Costados: cambiar · Enter: listo', 'Solo cambia cómo se ve, no la pelea');
-  }
 };

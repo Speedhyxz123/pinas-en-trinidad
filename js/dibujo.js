@@ -84,6 +84,9 @@ function colorCabeza(A, gesto) {
         if (craneo(x, y, 1.3) && y <= -5) return y === -5 ? G[0] : y === -6 && x > 0 ? G[2] : x > 1 && x < 7 && y > -10 + (x > 5 || x < 3 ? 1 : 0) && y < -6 ? (A.cabeza === 'pulpo' ? PULPO[2] : H[2]) : sombra(G, x, y); break;
       case 'cofia': if (y <= -5 && y >= -12 && Math.abs(x) < 8.5 - (y < -11 ? 1 : 0)) return y >= -6 ? G[0] : G[x < 3 ? 2 : 1]; break;
       case 'vincha': if ((y === -5 || y === -4) && craneo(x, y, 1)) return G[1]; if (x < -7 && x > -13 && (y === -4 + (x & 1) || y === -2 + (x & 1))) return G[0]; break;
+      case 'piluso': if (craneo(x, y, 1.2) && y < -5) return y === -6 ? G[0] : sombra(G, x, y + 1); { const v = -5 + Math.floor(Math.max(0, Math.abs(x) - 6) / 3); if (Math.abs(x) < 13 && (y === v || y === v + 1)) return G[y === v ? 2 : 0]; } break;
+      case 'capelina': { const v = -5 + Math.floor(Math.max(0, Math.abs(x) - 9) / 4); if (Math.abs(x) < 17 && (y === v || y === v - 1)) return (x + 40) % 3 === 0 ? G[0] : G[y === v ? 1 : 2]; if (y === -7 || y === -8) return Math.abs(x) < 8 ? [200, 52, 58] : null; if (y < -8 && y > -14 && Math.abs(x) < 8 - (y < -11 ? 2 : 0)) return (x + y + 40) % 3 === 0 ? G[0] : G[y < -11 ? 2 : 1]; } break;
+      case 'orejeras': if (((x + 3.5) / 4.2) ** 2 + ((y - 1) / 4.6) ** 2 < 1 && y > -4) return (x * 3 + y * 5 + 60) % 7 === 0 ? [214, 206, 216] : blanco; if (craneo(x, y, 1.5) && y <= -4) return y >= -6 && x > -2 ? ((x * 3 + y * 5 + 60) % 7 === 0 ? [214, 206, 216] : blanco) : sombra(G, x, y); break;
       case 'lana': if (craneo(x, y, 1.4) && y <= -4) return y >= -5 ? G[0] : G[(x + 20) % 3 === 0 ? 0 : y < -7 ? 2 : 1]; if ((x + 1) ** 2 + (y + 11.5) ** 2 < 6) return blanco; break;
     }
     return null;
@@ -98,8 +101,27 @@ function colorCabeza(A, gesto) {
     }
     return PULPO[y < -2 && x > -3 ? 2 : x < -5 || y > 7 ? 0 : 1];
   };
+  const LC = tonos(A.lentesColor || '#26222e'), JO = tonos(A.joyaColor || '#f4c842');
+  function aros(x, y) {
+    const i = x + 3, j = y - 3; switch (A.aros) {
+      case 'punto': return i >= 0 && i < 2 && j >= 0 && j < 2 ? JO[i + j ? 1 : 2] : null;
+      case 'argolla': { const d = Math.hypot(i, j - 2.4); return d < 3.2 && d > 1.7 ? JO[i < 0 ? 2 : j > 3 ? 0 : 1] : null; }
+      case 'largo': return j >= 0 && j < 8 && Math.abs(i) <= (j > 4 && j < 7 ? 1 : 0) ? JO[j & 1 ? 2 : 1] : null;
+    }
+    return null;
+  }
+  function anteojos(x, y) {                               // los ojos caen en x = 1, 2 y 5, 6; y = -1, 0
+    const e = A.lentes; if (!e || e === 'nada' || e === 1 || x > 8) return null;
+    if (e === 'deporte') return x > -6 && y >= -2 && y <= (x < 0 ? -1 : 1) && !(y === 1 && (x === 4 || x === 8)) ? (x < 0 ? LC[0] : y === -2 ? LC[0] : x - y * 2 === 5 || x - y * 2 === 6 ? blanco : LC[y < 0 ? 2 : 1]) : null;
+    if (x < 0) return y === -1 && x > -5 ? LC[0] : null; const i = x < 4 ? x : x - 4, borde = i === 0 || i === 3 || y === -2 || y === 1; if (y < -2 || y > 1) return null;
+    if (e === 'redondos' && (i === 0 || i === 3) && (y === -2 || y === 1)) return null;
+    if (e === 'sol') return y === -2 ? LC[1] : y === 1 && (i === 0 || i === 3) ? null : i === 1 && y === -1 ? [120, 116, 140] : [18, 14, 26];
+    if (e === 'aviador') return y === -2 ? LC[2] : y === 1 && i === 0 ? null : i === 1 && y === -1 ? [236, 200, 140] : y < 1 ? [122, 84, 62] : [160, 112, 74];
+    return borde ? LC[1] : null;
+  }
   function rasgos(x, y) {
-    if (A.lentes && x < 9 && ((y === -2 && x > -5) || (y === -1 && x > -1 && x !== 4) || (y === 0 && ((x > 0 && x < 4) || (x > 4 && x < 8))))) return y === -1 && (x === 1 || x === 6) ? [96, 92, 116] : [16, 12, 22];
+    const an = anteojos(x, y); if (an) return an;
+    if (A.lentes === 1 && x < 9 && ((y === -2 && x > -5) || (y === -1 && x > -1 && x !== 4) || (y === 0 && ((x > 0 && x < 4) || (x > 4 && x < 8))))) return y === -1 && (x === 1 || x === 6) ? [96, 92, 116] : [16, 12, 22];
     const enojo = gesto === 'ataque';
     if (gesto === 'canta') { if (y >= 4 && y <= 6 && x >= 3 && x <= 6) return y === 4 ? blanco : [120, 26, 36]; if ((y === -1 || y === 0) && (x === 2 || x === 6)) return negro; if ((y === -1 || y === 0) && (x === 1 || x === 5)) return blanco; if (y === -3 && ((x > -1 && x < 3) || (x > 4 && x < 7))) return H[0]; }
     else if (gesto === 'dolor' || gesto === 'ko') { for (const o of [2, 6]) { const i = x - o, j = y + 1; if (gesto === 'ko' ? Math.abs(i) === Math.abs(j) && Math.abs(i) < 2 : j === 0 && Math.abs(i) < 2) return negro; } if (y >= 4 && y <= 6 && x >= 2 && x <= 5) return y === 4 ? blanco : [140, 30, 40]; }
@@ -125,7 +147,7 @@ function colorCabeza(A, gesto) {
     return null;
   }
   return (x, y) => {
-    let c = gorro(x, y); if (c) return c;
+    let c = gorro(x, y) || aros(x, y); if (c) return c;
     c = pelo(x, y); if (c && !(x > 0 && y > -3)) return c;
     c = rasgos(x, y); if (c) return c;
     if (!cara(x, y)) return null;
@@ -136,7 +158,7 @@ function colorCabeza(A, gesto) {
 
 /* ---------- cuerpo ---------- */
 const AMARILLO = [246, 208, 40], AZUL = [34, 74, 168];
-const MANGA = { camisa: 1, chaleco: 1, delantal: .5, uniforme: .55, musculosa: 0, astillas: 0, rayas: .5, campera: 1, buzo: 1, poncho: 1, remera: .45, reflectante: 1, pulpo: .45, rayito: 1, aceitada: .46, manuel: .48, futbol: .45 };
+const MANGA = { hawaiana: .46, pecho: 0, marinera: .46, canguro: 1, inflable: 1, tejido: 1, sobretodo: 1, camisa: 1, chaleco: 1, delantal: .5, uniforme: .55, musculosa: 0, astillas: 0, rayas: .5, campera: 1, buzo: 1, poncho: 1, remera: .45, reflectante: 1, pulpo: .45, rayito: 1, aceitada: .46, manuel: .48, futbol: .45 };
 // Tentaculos que cuelgan de la cabeza del pulpo, en coordenadas de la cabeza
 const COLGANTES = [[[-5, 4], [-11, 7], [-16, 5], [-16, 1]], [[7, 5], [12, 7], [15, 4], [13, 1]], [[-4, 6], [-8, 12], [-14, 14], [-17, 11]], [[5, 7], [8, 12], [13, 13], [15, 10]], [[0, 7], [-1, 13], [-5, 17], [-9, 16]], [[3, 7], [4, 13], [7, 17], [10, 16]]];
 const CUERPO = { finito: .7, flaco: .86, normal: 1, ancho: 1.24, petiso: 1.12, gordazo: 1.5 };
@@ -157,28 +179,33 @@ function dibujaPersona(A, q, gesto, arma) {
   const pel = P(q.p[0], q.p[1] * alto), cue = mas(pel, 0, -25 * alto, incl), s = q.s || 0;
   const hN = mas(cue, -5 * k + s, 4.5, incl), hL = mas(cue, 5 * k - s, 4.5, incl);
   const piel = tonos(A.piel), c1 = tonos(A.ropa1), c2 = tonos(A.ropa2), pan = tonos(A.pantColor), cal = tonos(A.calz === 'descalzo' ? A.piel : A.calzColor);
-  const reflec = A.ropa === 'reflectante', campera = tonos('#2e2c46'), gris = tonos('#bcb9c6'), mangaC = reflec ? campera : A.ropa === 'chaleco' || A.ropa === 'delantal' ? c2 : c1, mg = MANGA[A.ropa] ?? .5;
+  const reflec = A.ropa === 'reflectante', campera = tonos('#2e2c46'), gris = tonos('#bcb9c6'), mangaC = reflec ? campera : A.ropa === 'chaleco' || A.ropa === 'delantal' ? c2 : c1, mg = MANGA[A.ropa] ?? .5, joya = tonos(A.joyaColor || '#f4c842');
 
+  const flor = (u, v) => Math.sin(u * 7 + v * 4) * Math.sin(v * 19 - u * 3) > .42, collar = (u, v) => {      // la cadena, sobre cualquier ropa
+    const e = A.cadena; if (!e || e === 'nada') return null; const w = Math.abs(u - .42), z = w - (.36 - v) * .9, dije = e === 'dije' && ((u - .42) / .2) ** 2 + ((v - .42) / .085) ** 2 < 1;
+    if (dije) return joya[w < .08 ? 2 : 1]; if (v > .37 || v < 0) return null; if (e === 'perlas') return Math.abs(z) < .1 ? (v * 22 % 2 < 1.3 ? [248, 244, 240] : [190, 182, 200]) : null; return Math.abs(z) < (e === 'gruesa' ? .13 : .065) ? joya[e === 'gruesa' && v * 24 % 2 < 1 ? 0 : 2] : null;
+  };
   const brazo = (h, m) => {
     const [co, ma] = articula(h, mas(cue, m[0], m[1], v), 13, 13, -1), t = v => v <= mg ? mangaC : piel;
-    const g = A.ropa === 'musculosa' ? .3 : 0, ma0 = A.cuerpo === 'finito' ? 3 : 3.7, z = A.cuerpo === 'finito' ? .78 : 1;
-    L.grupo([tramo(h, co, 4.2 * k * z + g, 3.5 * k * z, (u, v) => reflec && Math.abs(u + .3) < .2 ? [232, 228, 236] : A.ropa === 'futbol' && v > .68 && v < .9 ? (v < .79 ? AMARILLO : AZUL) : t(v / 2)), tramo(co, ma, 3.5 * k * z, 2.7 * k * z, (u, v) => reflec && v < .7 && Math.abs(u + .3) < .2 ? [232, 228, 236] : t(.5 + v / 2 * .9)), tramo(ma, mas(ma, 1, 0, 0), ma0, ma0, () => piel)]);
+    const inf = A.ropa === 'inflable', guante = A.abrigo === 'guantes' || A.abrigo === 'ambos', gC = tonos(A.gorroColor), g = A.ropa === 'musculosa' ? .3 : inf ? 1.3 : A.ropa === 'sobretodo' || A.ropa === 'canguro' ? .5 : 0, ma0 = A.cuerpo === 'finito' ? 3 : 3.7, z = A.cuerpo === 'finito' ? .78 : 1;
+    L.grupo([tramo(h, co, 4.2 * k * z + g, 3.5 * k * z + g, (u, v) => inf && v * 3 % 1 < .22 ? c1[0] : A.ropa === 'marinera' && v < .9 && (v * 5 & 1) ? c2 : A.ropa === 'hawaiana' && v < .9 && flor(u, v) ? c2 : A.ropa === 'tejido' && v > .55 && v < .8 && ((u + 1) * 3 + v * 10 & 1) ? c2 : reflec && Math.abs(u + .3) < .2 ? [232, 228, 236] : A.ropa === 'futbol' && v > .68 && v < .9 ? (v < .79 ? AMARILLO : AZUL) : t(v / 2)), tramo(co, ma, 3.5 * k * z + g, 2.7 * k * z + g * .7, (u, v) => guante && v > .72 ? (v < .84 ? gC[2] : gC) : inf && v * 3 % 1 < .22 ? c1[0] : A.ropa === 'canguro' && v > .74 ? c2 : reflec && v < .7 && Math.abs(u + .3) < .2 ? [232, 228, 236] : t(.5 + v / 2 * .9)), tramo(ma, mas(ma, 1, 0, 0), ma0 + (guante ? .4 : 0), ma0 + (guante ? .4 : 0), () => guante ? gC : piel)]);
   };
   const pa = alto < 1 ? .5 + alto / 2 : 1;
   const pierna = (off, f) => {
     const cad = mas(pel, off, 0, q.l * .4 + v), [ro, to] = articula(cad, P(f[0] * pa, f[1] * pa - 4), 17 * alto, 17 * alto, 1), a = (f[2] || 0) + v;
-    const e = A.pant, bota = A.calz === 'botas';
-    const r = ((A.patas || 1) < 1 ? q => q.map(v => v * A.patas) : q => q)(e === 'rapero' ? [7, 7.4, 7.6] : e === 'bombacha' ? [6.4, 6.6, 3.6] : e === 'short' || e === 'pollera' ? [5.4, 3.9, 3.1] : e === 'ancho' || e === 'cargo' ? [5.8, 4.9, 4.7] : [5.4, 4.3, 3.5]);
-    const tela = v => e === 'short' ? v < .42 : e === 'pollera' ? false : true;
-    const col = v => A.medias && v > .7 ? tonos('#f1ede2') : bota && v > (e === 'cargo' ? .93 : .72) ? cal : tela(v) ? pan : A.calz === 'alpargatas' || A.calz === 'descalzo' || v < .86 ? piel : tonos('#f1ede2');
+    const e = A.pant, bota = ['botas', 'nieve', 'botitas'].includes(A.calz), desde = A.calz === 'botitas' ? .86 : .72, aire = ['alpargatas', 'descalzo', 'ojotas', 'sandalias'].includes(A.calz);
+    const r = ((A.patas || 1) < 1 ? q => q.map(v => v * A.patas) : q => q)(e === 'rapero' ? [7, 7.4, 7.6] : e === 'bombacha' ? [6.4, 6.6, 3.6] : e === 'short' || e === 'pollera' ? [5.4, 3.9, 3.1] : e === 'malla' ? [6, 4.1, 3.1] : e === 'calza' ? [5, 3.9, 3.2] : e === 'nieve' ? [6.6, 6.2, 5.8] : e === 'jogging' ? [5.8, 5, 4.2] : e === 'jean' ? [5.5, 4.5, 4.2] : e === 'ancho' || e === 'cargo' ? [5.8, 4.9, 4.7] : [5.4, 4.3, 3.5]);
+    const tela = v => e === 'short' ? v < .42 : e === 'malla' ? v < .36 : e === 'calza' ? v < .8 : e === 'pollera' ? false : true;
+    const col = v => A.medias && v > .7 ? tonos('#f1ede2') : bota && v > (e === 'cargo' || e === 'nieve' ? .93 : desde) ? (A.calz === 'nieve' && v < desde + .08 ? tonos('#f4eee8') : cal) : tela(v) ? pan : aire || v < .86 ? piel : tonos('#f1ede2');
+    const tela2 = (u, v) => !tela(v) || (bota && v > .7) ? null : e === 'jogging' ? (u < -.1 && u > -.55 ? [240, 236, 232] : v > .9 ? pan[0] : null) : e === 'malla' ? (v > .32 ? [240, 236, 232] : flor(u, v * 2) ? [250, 236, 200] : null) : e === 'nieve' ? (v * 7 % 1 < .16 ? pan[0] : null) : e === 'jean' ? (v > .87 ? pan[2] : Math.abs(u + .35) < .14 ? pan[0] : v > .2 && v < .4 && u > 0 ? pan[2] : null) : e === 'calza' ? (Math.abs(u + .3) < .16 ? c2 : null) : null;
     const pie = [mas(to, -1.5, 1, a), mas(to, 6.2, 1.7, a)];
-    L.grupo([tramo(cad, ro, r[0] * k, r[1] * k, (u, v) => A.ropa === 'futbol' && v < .8 && Math.abs(u + .1) < .3 ? (u < -.1 ? AMARILLO : AZUL) : e === 'cargo' && u < .35 && v > .4 && v < .95 ? (v < .55 || u > .15 ? pan[0] : pan[2]) : col(v / 2)), tramo(ro, to, r[1] * k, r[2] * k, (u, v) => e === 'rapero' && ((v > .42 && v < .5) || (v > .72 && v < .8)) && u > -.5 ? pan[0] : col(.5 + v / 2)),
-      tramo(pie[0], pie[1], 3.2, 2.6, (u, v) => A.calz === 'zapatillas' && u < -.45 ? [244, 240, 232] : A.calz === 'alpargatas' && u < -.5 ? [214, 184, 124] : cal)]);
+    L.grupo([tramo(cad, ro, r[0] * k, r[1] * k, (u, v) => A.ropa === 'futbol' && v < .8 && Math.abs(u + .1) < .3 ? (u < -.1 ? AMARILLO : AZUL) : e === 'cargo' && u < .35 && v > .4 && v < .95 ? (v < .55 || u > .15 ? pan[0] : pan[2]) : tela2(u, v / 2) || col(v / 2)), tramo(ro, to, r[1] * k, r[2] * k, (u, v) => e === 'rapero' && ((v > .42 && v < .5) || (v > .72 && v < .8)) && u > -.5 ? pan[0] : tela2(u, .5 + v / 2) || col(.5 + v / 2)),
+      tramo(pie[0], pie[1], A.calz === 'nieve' ? 3.9 : 3.2, A.calz === 'nieve' ? 3.4 : 2.6, (u, v) => A.calz === 'ojotas' ? (u < -.5 ? cal : v > .45 && v < .72 && u > 0 ? cal[2] : piel) : A.calz === 'sandalias' ? (u < -.5 ? cal[0] : v * 3.4 % 1 < .5 ? cal : piel) : (A.calz === 'zapatillas' || A.calz === 'botitas' || A.calz === 'nieve') && u < -.45 ? [244, 240, 232] : A.calz === 'alpargatas' && u < -.5 ? [214, 184, 124] : cal)]);
   };
   const cuerpo = () => {
     const F = [], e = A.ropa, cinto = [58, 38, 40];
     const pinta = (u, v) => {
-      if (v > .93 && e !== 'buzo' && e !== 'poncho' && !reflec && !['rayito', 'manuel', 'futbol', 'astillas'].includes(e)) return e === 'uniforme' ? (Math.abs(u - .4) < .2 ? [230, 190, 70] : [34, 28, 40]) : e === 'chaleco' ? (Math.abs(u - .4) < .2 ? [220, 220, 226] : cinto) : e === 'rayas' || e === 'remera' || e === 'pulpo' || e === 'musculosa' ? pan : cinto;
+      const ca = e !== 'sobretodo' && e !== 'poncho' && collar(u, v); if (ca) return ca; if (v > .93 && e !== 'buzo' && e !== 'poncho' && !reflec && !['canguro', 'inflable', 'tejido', 'sobretodo', 'hawaiana', 'rayito', 'manuel', 'futbol', 'astillas'].includes(e)) return e === 'uniforme' ? (Math.abs(u - .4) < .2 ? [230, 190, 70] : [34, 28, 40]) : e === 'chaleco' ? (Math.abs(u - .4) < .2 ? [220, 220, 226] : cinto) : e === 'rayas' || e === 'remera' || e === 'pulpo' || e === 'musculosa' || e === 'pecho' || e === 'marinera' ? pan : cinto;
       switch (e) {
         case 'camisa': return v < .12 && u > 0 ? c2 : Math.abs(u - .42) < .09 ? c1[0] : c1;
         case 'chaleco': return u > .2 && u < .62 && v < .6 ? (v < .1 ? tonos(A.gorroColor) : c2) : Math.abs(u - .42) < .1 ? c1[0] : c1;
@@ -206,13 +233,22 @@ function dibujaPersona(A, q, gesto, arma) {
         }
         case 'astillas': return v < .1 && Math.abs(u - .3) < .4 ? piel : v < .16 || v > .95 ? c1 : Math.sin(u * 6 + v * 13) + Math.sin(u * 5 - v * 21) > .35 ? c2 : c1;   // negra con pedazos turquesa
         case 'aceitada': return v < .07 && u > 0 ? c1[0] : mancho(u, v) ? c2 : c1;
+        case 'hawaiana': { const w = Math.abs(u - .42); return v < .26 && w < (.26 - v) * 1.1 ? piel : w < .05 ? c1[0] : flor(u, v) ? c2 : Math.sin(u * 8 - v * 21) * Math.sin(u * 5 + v * 9) > .62 ? [250, 240, 206] : c1; }
+        case 'pecho': return (Math.abs(v - .32 - Math.abs(u - .42) * .06) < .025 && u > -.2) || (Math.abs(u - .42) < .05 && v > .12 && v < .8) || (Math.abs(v - .55) < .018 && Math.abs(u - .42) < .34) ? piel[0] : piel;
+        case 'marinera': return v < .08 && u > 0 ? c2 : Math.floor(v * 11) & 1 ? c2 : c1;
+        case 'canguro': { const w = Math.abs(u - .4); return v < .09 ? c1[0] : v < .36 && Math.abs(w - .13) < .05 ? c2 : v > .6 && v < .86 && Math.abs(w - .46) < .05 || (v > .59 && v < .63 && w < .46) ? c1[0] : v > .93 ? c2 : c1; }
+        case 'inflable': return v < .1 ? c2 : Math.abs(u - .42) < .07 ? c2 : v * 5.5 % 1 < .17 ? c1[0] : v * 5.5 % 1 < .5 ? c1[2] : c1;
+        case 'tejido': { const z = Math.abs((u + 2) * 3 % 1 - .5) * .16; return v < .08 || v > .93 ? c2 : Math.abs(v - .3 - z) < .035 || Math.abs(v - .5 - z) < .035 ? c2 : v > .36 && v < .42 && (u + 2) * 6 % 1 < .5 ? [246, 242, 236] : (u + 2) * 9 % 1 < .25 ? c1[0] : c1; }
+        case 'sobretodo': { const w = Math.abs(u - .42), ca = w < .24 && collar(u, v); return ca || (w < .19 && v < .6 ? c2 : w < .3 && v < .5 ? c1[2] : w < .05 ? c1[0] : Math.abs(u - .1) < .07 && (Math.abs(v - .66) < .03 || Math.abs(v - .84) < .03) ? [236, 210, 130] : c1); }
         case 'remera': return Math.abs(v - .4) < .1 ? c2 : c1;
       }
       return c1;
     };
     const pecho = mas(cue, s * .15, 6, incl), an = [9.6 * k * (K > 1.1 ? 1.06 : 1), 7.8 * K];
     F.push(tramo(mas(cue, .8, -2, incl), mas(cue, 1, 3, incl), 3.4, 4, () => piel));
-    F.push(tramo(pecho, mas(pel, 0, -1.5, incl), an[0], an[1], pinta));
+    if (e === 'canguro') F.push(tramo(mas(cue, -5, 1, incl), mas(cue, -1, 3, incl), 4.6, 4.2, () => c1));   // la capucha
+    const gr = e === 'inflable' ? 1.4 : e === 'sobretodo' ? .5 : 0; F.push(tramo(pecho, mas(pel, 0, -1.5, incl), an[0] + gr, an[1] + gr * 1.2, pinta));
+    if (e === 'sobretodo') F.push(tramo(mas(pel, 0, 0, q.l * .3 + v), mas(pel, -.5, 9 * alto, q.l * .3 + v), 8.2 * k, 9.4 * k, (u, v) => Math.abs(u - .5) < .07 || v > .95 ? c1[0] : c1));
     if (A.pant === 'pollera') F.push(tramo(mas(pel, 0, 0, q.l * .3 + v), mas(pel, 2, 11, q.l * .3 + v), 7.6 * k, 9.4 * k, (u, v) => (Math.floor((u + 1) * 4) & 1) && v > .2 ? pan[0] : pan));
     if (A.panza) {                                       // la panza va adelante y le tira la remera para arriba
       const z = A.panza, B0 = mas(cue, 3.5, 13 * alto, incl), B1 = mas(pel, 4.5 * z, -4 * z, incl);
@@ -220,9 +256,14 @@ function dibujaPersona(A, q, gesto, arma) {
     }
     if (e === 'delantal') F.push(tramo(mas(pel, 3, 0, q.l * .4 + v), mas(pel, 4, 12, q.l * .3 + v), 6.6 * K, 7 * K, () => c1));
     L.grupo(F);
-    if (e === 'poncho') L.grupo([tramo(mas(cue, 0, 4, incl), mas(cue, 0, 17, incl), 8.5 * k, 13 * k, (u, v) => { const t = Math.floor((u + 1) * 4.5); return v > .92 ? c2 : t === 2 || t === 6 ? c2 : c1; })]);
+    if (e === 'poncho') L.grupo([tramo(mas(cue, 0, 4, incl), mas(cue, 0, 17, incl), 8.5 * k, 13 * k, (u, v) => { const ca = v < .5 && collar(u, v * .8); if (ca) return ca; const t = Math.floor((u + 1) * 4.5); return v > .92 ? c2 : t === 2 || t === 6 ? c2 : c1; })]);
+  };
+  const bufanda = () => {
+    if (A.abrigo !== 'bufanda' && A.abrigo !== 'ambos') return; const B = tonos(A.gorroColor), raya = (u, v) => (v * 6 & 1) ? B[2] : B, al = Math.sin((q.n?.[1] || 0) * .5) * .12;
+    L.grupo([tramo(mas(cue, 4.5, 2, incl), mas(cue, 5.5, 15, incl + al), 2.7, 3, (u, v) => v > .9 ? (u * 5 & 1 ? B[0] : B[2]) : raya(u, v)), tramo(mas(cue, -4, .5, incl), mas(cue, 6, 1.5, incl), 3.7, 3.7, (u, v) => (v * 5 & 1) ? B[2] : B)]);
   };
   const testa = () => {
+    bufanda();
     const c = mas(cue, 1.5, -11, q.l * .7 + v), a = q.l * .45 + (q.c || 0) + v, f = colorCabeza(A, gesto), cx = Math.round(c[0]), cy = Math.round(c[1]);
     if (A.cabeza === 'pulpo') COLGANTES.forEach((T, n) => { const o = Math.sin(q.n[1] * 1.7 + n * 2) * 1.6, pt = T.map(([x, y], i) => mas(c, x, y + o * i / 3, a)); L.grupo([0, 1, 2].map(i => tramo(pt[i], pt[i + 1], 2.7 - i * .6, 2.1 - i * .6, (u, v) => (n & 1 ? u : -u) > .25 && v > .25 && v < .75 ? VENTOSA : PULPO))); });
     L.grupo([{ caja: [cx - 17, cy - 17, cx + 17, cy + 15], color(x, y) { const g = giro(x - cx, y - cy, -a); return f(Math.round(g[0]), Math.round(g[1])); } }]);

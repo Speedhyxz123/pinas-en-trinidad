@@ -153,7 +153,7 @@ class Peleador {
     if (this.e === 'vuela') { this.e = 'piso'; this.anim = 'piso'; this.t = 0; Sonido.suena('cae'); J.sacude = Math.max(J.sacude, 5); } else { Sonido.suena('pisa'); const pica = this.atq === 'picada'; if (this.e === 'ataque') this.libera(); this.vx *= .3; if (pica) { this.e = 'golpe'; this.atur = 7; this.anim = 'agacha'; } }   // la picada deja un instante agachado
   }
   recibe(n, de, J, px, py, s = de.d) {
-    const A = ATAQUES[n], cubierto = (this.e === 'bloqueo' || (this.e === 'libre' && this.prev.cubre && this.y === 0)) && s !== this.d && (!A.bajo || this.agachado);
+    const A = ATAQUES[n], cubierto = (this.e === 'bloqueo' || (this.e === 'libre' && this.prev.cubre && this.y === 0)) && s !== this.d && !A.sincubre && (!A.bajo || this.agachado);
     let dano = A.dano * de.p.fuerza * (1 + .25 * de.b.vino) ; for (let i = 0; i < this.b.dulce; i++) dano *= .8;
     de.pego = 1; if (!A.poder) { de.suma(A.dano * POR_GOLPE * (cubierto ? .3 : 1)); de.sube = 12; }
     if (cubierto) { this.vida = Math.max(1, this.vida - dano * .12); this.e = 'bloqueo'; this.atur = 13; this.vx = s * A.emp * 1.3; J.chispa(px, py, '#bfe4ff', 5); J.pausa = 4; Sonido.suena('cubre'); vibra(this.lado, 0); return; }
@@ -179,7 +179,8 @@ function blanco(c) { const g = lz.getContext('2d'); g.globalCompositeOperation =
 /* La maquina: decide cada tanto segun la dificultad y aprieta los mismos botones que una persona */
 const NIVELES = [{ nombre: 'TRANQUI', piensa: 34, pega: .4, cubre: .18, combo: .25 }, { nombre: 'PICANTE', piensa: 20, pega: .62, cubre: .45, combo: .6 }, { nombre: 'BRAVÍSIMO', piensa: 10, pega: .82, cubre: .74, combo: .92 }];
 function piensa(yo, el, J) {
-  const D = J.nivel ?? memoria.dificultad, N = NIVELES[D], I = yo.ia, dist = Math.abs(el.x - yo.x), hacia = el.x > yo.x ? 'der' : 'izq', lejos = hacia === 'der' ? 'izq' : 'der', r = Math.random, c = { ...VACIO };
+  const D = J.nivel ?? memoria.dificultad, N = NIVELES[D], I = yo.ia, dist = Math.abs(el.x - yo.x), hacia = el.x > yo.x ? 'der' : 'izq', lejos = hacia === 'der' ? 'izq' : 'der', r = dado, c = { ...VACIO };
+  const bus = J.m.escena === 'omnibus' && saltaBus(yo, J, D); if (bus) return bus;
   if (el.atq && !I.vio) { I.vio = 1; if (dist < 58 && r() < N.cubre) { I.plan = 'cubre'; I.t = 20; I.bajo = el.atq === 'barrida' && r() < .8; } } else if (!el.atq) I.vio = 0;
   if (el.atq === 'tentaculo' && !I.vioT) { I.vioT = 1; if (r() < N.cubre) { I.plan = 'cubre'; I.t = 34; I.bajo = 0; } } else if (el.atq !== 'tentaculo') I.vioT = 0;
   const tiro = J.tiros.some(q => q.de !== yo && !q.charco && !q.muerta && q.espera <= 0 && (yo.x - q.x) * q.d > 0 && (yo.x - q.x) * q.d < 75); if (tiro && !I.vioP) { I.vioP = 1; if (r() < N.cubre) { I.plan = 'cubre'; I.t = 30; I.bajo = 0; } } else if (!tiro) I.vioP = 0;
@@ -214,8 +215,8 @@ function piensa(yo, el, J) {
 }
 
 class Pelea {
-  constructor(mapa, a, b, reglas) {                       // meta: rounds para ganar; nivel: dificultad propia (si no, la del menu); van: ganadas seguidas del infinito
-    this.m = mapa; this.P = [a, b]; Object.assign(this, { meta: 2, nivel: null, rotulo: '', van: -1, clima: '' }, reglas); this.round = 1; this.castigo = 0; this.etapa = 0; this.caeT = 999; this.empieza(); }
+  constructor(mapa, a, b, reglas) {                       // meta: rounds para ganar; nivel: dificultad propia (si no, la del menu); van: ganadas seguidas del infinito; conArmas y conCosas: si caen armas y consumibles
+    this.m = mapa; this.P = [a, b]; Object.assign(this, { meta: 2, nivel: null, rotulo: '', van: -1, clima: '', conArmas: true, conCosas: true }, reglas); this.round = 1; this.castigo = 0; this.etapa = 0; this.caeT = 999; this.empieza(); }
   empieza() { this.P.forEach(p => p.nuevo()); Object.assign(this, { reloj: 60 * 60, fase: 'entra', ft: 0, chispas: [], textos: [], sacude: 0, pausa: 0, booster: null, prox: 300, lento: 0, ondas: [], tentaculos: [], tiros: [], rayos: [], peligros: [], proxP: 260, armas: [], proxA: 260 }); }
   truena(p) { Sonido.suena('rapea'); this.rayos.push({ de: p, x: 0, t: 0 }); }
   insulta(p) { const L = [...INSULTOS]; for (let i = L.length - 1; i > 0; i--) { const k = entero(dado() * (i + 1)); [L[i], L[k]] = [L[k], L[i]]; } for (let i = 0; i < 3; i++) this.tiros.push({ de: p, n: 'insulto', s: L[i], x: p.x + p.d * 20, y: p.y - 66 + i * 7, d: p.d, v: 4.6, espera: i * 13, t: 0, an: 14 }); }
@@ -342,6 +343,7 @@ class Pelea {
     }
   }
   pasoBooster() {
+    if (!this.conCosas) return;
     if (!this.booster) {
       if (--this.prox <= 0) { const s = elige([-1, 1]); this.booster = { k: elige(Object.keys(BOOSTERS)), x: s > 0 ? -8 : W + 8, y: -60, vx: s * azar(.7, 1.2), vy: -3, t: 0 }; Sonido.suena('aparece'); }
       return;

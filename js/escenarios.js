@@ -16,6 +16,7 @@ Object.assign(Pelea.prototype, {
     if (!vivo || --this.proxP > 0) return;
     if (e === 'sable') { this.peligros.push({ k: 'sable', x: azar(26, W - 26), t: 0 }); this.proxP = entero(azar(400, 620)); }
     if (e === 'bala') { const s = elige([0, 1]), dos = dado() < .35; this.peligros.push({ k: 'bala', x: azar(26, W - 26), t: 0, s }); if (dos) this.peligros.push({ k: 'bala', x: azar(26, W - 26), t: -16, s: 1 - s }); this.proxP = entero(azar(360, 560)); }
+    if (e === 'omnibus') this.mandaBus();
     if (e === 'escombro') { if (this.etapa) this.peligros.push({ k: 'escombro', x: azar(30, W - 30), t: 0, n: entero(azar(0, 3)) }); this.proxP = entero(azar(420, 600)) - this.etapa * 45; }
   },
   donde(q) {                                              // lugar de lo que vuela, con y = 0 en el piso; nada si todavia no salio o ya cayo
@@ -28,7 +29,8 @@ Object.assign(Pelea.prototype, {
     const vivo = this.fase === 'pelea';
     for (const q of this.peligros) {
       q.t++; const toca = (x, y, an, al) => { if (vivo) for (const p of this.P) { const c = p.cuerpo(); if (c && choca([x - an, y - al, x + an, y + al], c)) this.pega(q, p, x, y); } };
-      if (q.k === 'sable') {
+      if (q.k === 'omnibus') this.pasoBus(q, vivo);
+      else if (q.k === 'sable') {
         if (q.t === 6) Sonido.suena('desenvaina'); if (q.t === SUELTA) Sonido.suena('tirasable'); q.cerca = q.t > SUELTA && q.t < SUELTA + VUELO ? 1 : 0;
         const l = this.donde(q); if (l && l[2] > .74 && !q.dio) toca(l[0], l[1], 13, 13);
         if (q.t === SUELTA + VUELO) { Sonido.suena('clava'); this.polvo(q.x, 6); this.chispa(q.x, -4, '#cfe4ff', 8); } if (q.t > SUELTA + VUELO + 110) q.fin = 1;
@@ -44,10 +46,11 @@ Object.assign(Pelea.prototype, {
     this.peligros = this.peligros.filter(q => !q.fin);
   },
   pega(q, p, x, y) {                                      // cubrirse sirve mire para donde mire
-    q.dio = 1; AZARES.combo = AZARES.comboT = 0; AZARES.racha = ''; const cubre = p.prev.cubre || p.e === 'bloqueo'; p.recibe(q.k, AZARES, this, x, y, cubre ? -p.d : q.k === 'bala' && p.x !== q.x ? Math.sign(p.x - q.x) : -p.d);
+    q.dio = 1; AZARES.combo = AZARES.comboT = 0; AZARES.racha = ''; const cubre = p.prev.cubre || p.e === 'bloqueo'; p.recibe(q.k, AZARES, this, x, y, q.k === 'omnibus' ? q.s : cubre ? -p.d : q.k === 'bala' && p.x !== q.x ? Math.sign(p.x - q.x) : -p.d);
   },
   dibujaPeligros(g, piso) {
     for (const q of this.peligros) {
+      if (q.k === 'omnibus') { Omnibus.avisa(g, q, piso); if (q.t >= AVISA_BUS) Omnibus.pon(g, q, piso, /^noche|lluvia|tormenta/.test(this.clima)); continue; }
       const fin = { sable: SUELTA + VUELO, bala: DISPARO + BALA, escombro: AVISO + CAIDA }[q.k], x = Math.round(q.x), l = this.donde(q), desde = { sable: SUELTA, bala: DISPARO, escombro: 0 }[q.k];
       if (q.t >= desde && q.t < fin) {                    // la marca en el piso: ahi cae
         const w = q.k === 'bala' ? 22 : 14, c = q.t & 4 ? '#ff5a3a' : '#ffe85a', k = entero((fin - q.t) / 6); g.fillStyle = 'rgba(22,16,30,.45)'; g.fillRect(x - w, piso - 2, w * 2, 5); g.fillStyle = c; g.fillRect(x - w, piso - 2, 5, 1); g.fillRect(x + w - 5, piso - 2, 5, 1); g.fillRect(x - w, piso + 2, 5, 1); g.fillRect(x + w - 5, piso + 2, 5, 1); g.fillRect(x - w, piso - 2, 1, 5); g.fillRect(x + w - 1, piso - 2, 1, 5);

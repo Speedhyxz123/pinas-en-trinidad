@@ -23,24 +23,28 @@ if (!(memoria.record?.n > 0)) memoria.record = null;
 
 let reto = null;                                          // null: pelea comun. Si no, { tipo: 'torre' o 'infinito', ... }
 const Reto = {
-  mapa: no => sortea(MAPAS.map((m, i) => i), [no]),
+  mapa: no => sortea(Reglas.mapas(), [no]),                // de la clase que se eligio: interactivos, normales o los dos
+  reglas: () => ({ clima: Clima.sortea(Clima.texto()), ...Reglas.lee(Reglas.texto()) }),
+  camino(n, desde = []) { const M = [...desde], ok = Reglas.mapas(); while (M.length < n) M.push(ok.length ? this.mapa(M[M.length - 1]) : 0); return M; },
   elegido(i) {                                            // ya eligio con quien juega
-    elegidos[0] = i; if (reto.tipo === 'infinito') { this.infinito(i); return va(pClima, reto.mapa, () => va(pPelea), () => { reto = { tipo: 'infinito' }; va(pElige); }); }
-    const t = torreDe(reto.torre), R = rivales(t.niveles.length, i), M = []; for (const r of R) M.push(this.mapa(M[M.length - 1]));
-    memoria.avance = { torre: t.id, yo: PERSONAJES[i].id, rivales: R.map(r => PERSONAJES[r].id), mapas: M, piso: 0 }; guarda(); this.sigue();
+    if (reto.tipo === 'torneo') return Torneo.elegido(i);
+    elegidos[0] = i; if (reto.tipo === 'infinito') { this.infinito(i); return va(pClima, reto.mapa, () => { reto.mapa = pClima.mapa; va(pPelea); }, () => { reto = { tipo: 'infinito' }; va(pElige); }); }
+    const t = torreDe(reto.torre), R = rivales(t.niveles.length, i);
+    va(pClima, this.mapa(-1), () => { memoria.avance = { torre: t.id, yo: PERSONAJES[i].id, rivales: R.map(r => PERSONAJES[r].id), mapas: this.camino(R.length), piso: 0 }; guarda(); this.sigue(); }, () => va(pElige));
   },
   sigue() { reto = { tipo: 'torre', ...memoria.avance }; elegidos[0] = porId(reto.yo); va(pTorre); },
   infinito(i) { reto = { tipo: 'infinito', yo: PERSONAJES[i].id, n: 0, rival: rivales(1, i)[0], mapa: this.mapa(-1), vida: 1, carga: 0, nuevo: 0 }; },
   pelea() {
+    if (reto.tipo === 'torneo') return Torneo.pelea();
     const r = reto, to = r.tipo === 'torre', t = to && torreDe(r.torre), jefe = to && r.piso === r.rivales.length - 1, k = to ? porId(r.rivales[r.piso]) : r.rival, yo = porId(r.yo), x = to ? 0 : extraInfinito(r.n), [kv, kf] = jefe ? t.jefe : [1 + x, 1 + x];
     const a = PERSONAJES[yo], b = PERSONAJES[k], reglas = to ? { nivel: t.niveles[r.piso], rotulo: jefe ? 'EL JEFE' : 'PISO ' + (r.piso + 1) } : { nivel: nivelInfinito(r.n), meta: 1, rotulo: 'RIVAL ' + (r.n + 1), van: r.n };
     mapaN = to ? r.mapas[r.piso] : r.mapa; modo = 1; elegidos[1] = k;
-    const j = new Pelea(MAPAS[mapaN], new Peleador(a, aspectoDe(a), 0, false), new Peleador({ ...b, vida: b.vida * kv, fuerza: b.fuerza * kf }, aspectoDe(b), 1, true), { ...reglas, clima: Clima.texto() });
+    const j = new Pelea(MAPAS[mapaN], new Peleador(a, aspectoDe(a), 0, false), new Peleador({ ...b, vida: b.vida * kv, fuerza: b.fuerza * kf }, aspectoDe(b), 1, true), { ...reglas, ...this.reglas() });
     if (!to && r.n) { const p = j.P[0]; p.vida = p.fant = p.max * r.vida; p.carga = r.carga; j.textos.push({ x: p.x, y: -96, t: 80, s: '+ VIDA', c: '#8fe08a' }); }
     return j;
   },
   termina(j) {                                            // true: gano y ya paso a lo que sigue
-    const r = reto, [a, b] = j.P; if (a.ganados <= b.ganados) return false;
+    if (reto.tipo === 'torneo') return Torneo.termina(j); const r = reto, [a, b] = j.P; if (a.ganados <= b.ganados) return false;
     if (r.tipo === 'infinito') {
       r.n++; r.vida = Math.min(1, a.vida / a.max + CURA); r.carga = a.carga; if (r.n > (memoria.record?.n || 0)) { memoria.record = { n: r.n, id: r.yo }; r.nuevo = 1; guarda(); }
       r.rival = sortea(LISTOS, [porId(r.yo), r.rival]); if (r.n % 3 === 0) r.mapa = this.mapa(r.mapa); va(pPelea); return true;
@@ -55,7 +59,7 @@ const Reto = {
 const tinta = q => `rgb(${q.map(Math.round)})`;
 const oscuro = k => { G.fillStyle = `rgba(30,18,52,${k})`; G.fillRect(0, 0, W, H); };
 const boton = (s, x, y, w, on, f, h = 13) => { panel(x, y, w, h, on ? '#c9343a' : '#33234a', on ? '#ffd23f' : '#8a7a98'); letra(G, s, x + w / 2, y + 3 + (h - 13 >> 1), { f: 'g', al: .5, b: null }); zona(x - 2, y - 2, w + 4, h + 4, f); };
-const petiso = a => 1 - Math.min(1, a.alto || 1);
+const petiso = a => 1 - (a.alto || 1);
 const carita = (a, x, y, w, h) => { G.save(); G.beginPath(); G.rect(x, y, w, h); G.clip(); muneco(a, x + w / 2 - 2, y + 86 - Math.round(petiso(a) * 58), 1, 'posa', 0); G.restore(); };
 function corona(x, y) {
   for (const [k, q] of [[1, '#16101e'], [0, '#ffd23f']]) { G.fillStyle = q; for (const [a, b, w, h] of [[-7, -3, 14, 4], [-7, -8, 3, 6], [-1, -10, 3, 8], [4, -8, 3, 6]]) G.fillRect(x + a - k, y + b - k, w + k * 2, h + k * 2); }
@@ -67,16 +71,16 @@ function techo(x, y, w, c) {
 }
 
 const pModos = {
-  i: 0, L: [['PELEA SUELTA', 'Elegís rival y mapa. Gana el que se lleva dos rounds.'], ['TORRES', 'Subí piso por piso, hasta llegar al jefe.'], ['INFINITO', 'Un round por rival: ganás y viene otro.']],
+  i: 0, L: [['PELEA SUELTA', 'Elegís rival y mapa. Gana el que se lleva dos rounds.'], ['TORRES', 'Subí piso por piso, hasta llegar al jefe.'], ['INFINITO', 'Un round por rival: ganás y viene otro.'], ['MIRAR', 'Elegís dos peleadores y la máquina pelea con los dos.']],
   entra() { reto = null; Sonido.tema = 'menu'; },
-  hace(i) { this.i = i; Sonido.suena('acepta'); modo = 1; if (i === 1) va(pTorres); else { reto = i ? { tipo: 'infinito' } : null; va(pElige); } },
-  paso(n) { MAPAS[pTitulo.m].paso(); if (n.arr || n.aba) { this.i = vuelta(this.i, n.aba ? 1 : -1, 3); Sonido.suena('mueve'); } if (n.ok) this.hace(this.i); else if (n.no) { Sonido.suena('vuelve'); va(pTitulo); } },
+  hace(i) { this.i = i; Sonido.suena('acepta'); modo = i === 3 ? 3 : 1; if (i === 1) va(pTorres); else { reto = i === 2 ? { tipo: 'infinito' } : null; va(pElige); } },
+  paso(n) { MAPAS[pTitulo.m].paso(); if (n.arr || n.aba) { this.i = vuelta(this.i, n.aba ? 1 : -1, this.L.length); Sonido.suena('mueve'); } if (n.ok) this.hace(this.i); else if (n.no) { Sonido.suena('vuelve'); va(pTitulo); } },
   dibuja() {
     MAPAS[pTitulo.m].dibuja(G); oscuro(.5); letra(G, 'UN JUGADOR', W / 2, 12, { f: 'g', z: 2, al: .5, c: '#ffd23f' });
     const k = TORRES.filter(t => memoria.ganadas[t.id]).length, dato = ['', k ? `Torres ganadas: ${k} de ${TORRES.length}` : '', memoria.record ? 'Récord: ' + memoria.record.n : ''];
     this.L.forEach(([s, d], i) => {
-      const y = 46 + i * 49, on = i === this.i; panel(52, y, W - 104, 40, on ? '#c9343a' : '#33234a', on ? '#ffd23f' : '#8a7a98'); letra(G, s, 62, y + 7, { f: 'g', c: on ? '#ffffff' : '#ffd23f' });
-      if (dato[i]) letra(G, dato[i], W - 62, y + 5, { al: 1, b: null, c: '#8fe6ff' }); letra(G, d, 62, y + 22, { b: null }); zona(50, y - 4, W - 100, 48, () => this.hace(i));
+      const y = 40 + i * 40, on = i === this.i; panel(52, y, W - 104, 33, on ? '#c9343a' : '#33234a', on ? '#ffd23f' : '#8a7a98'); letra(G, s, 62, y + 6, { f: 'g', c: on ? '#ffffff' : '#ffd23f' });
+      if (dato[i]) letra(G, dato[i], W - 62, y + 3, { al: 1, b: null, c: '#8fe6ff' }); letra(G, d, 62, y + 18, { b: null }); zona(50, y - 3, W - 100, 39, () => this.hace(i));
     });
     volver(() => va(pTitulo)); pie('Flechas para moverte · Enter para elegir · Esc volver', 'Tocá para elegir');
   }
@@ -105,10 +109,12 @@ const pTorres = {
 };
 
 const pTorre = {                                          // la torre por dentro: los rivales de abajo hacia arriba y tu cara subiendo
-  entra(subio) { this.t = subio ? 0 : 99; Sonido.tema = 'menu'; if (subio) Sonido.suena('agarra'); }, pelea() { Sonido.suena('acepta'); va(pPelea); }, clima() { Sonido.suena('acepta'); va(pClima, reto.mapas[reto.piso], () => va(pTorre), () => va(pTorre)); }, atras() { Sonido.suena('vuelve'); va(pTorres); },
+  entra(subio) { this.t = subio ? 0 : 99; Sonido.tema = 'menu'; if (subio) Sonido.suena('agarra'); }, pelea() { Sonido.suena('acepta'); va(pPelea); }, clima() {
+    Sonido.suena('acepta'); const a = memoria.avance, antes = Reglas.get('mapas'), sale = () => { if (Reglas.get('mapas') !== antes) { a.mapas = reto.mapas = Reto.camino(a.mapas.length, a.mapas.slice(0, a.piso)); guarda(); } va(pTorre); }; va(pClima, reto.mapas[reto.piso], sale, sale);   // si cambia la clase, se sortean de nuevo los que faltan
+  }, atras() { Sonido.suena('vuelve'); va(pTorres); },
   paso(n) { this.t++; MAPAS[reto.mapas[reto.piso]].paso(); if (n.ok && this.t > 20) this.pelea(); else if (n.extra) this.clima(); else if (n.no) this.atras(); },
   dibuja() {
-    const r = reto, t = torreDe(r.torre), n = r.rivales.length, h = Math.min(30, 156 / n | 0), m = MAPAS[r.mapas[r.piso]], b = 198, x = 50, w = 128, T = tonos(t.c), sube = this.t < 50 ? 1 - this.t / 50 : 0; m.dibuja(G, undefined, Clima.texto()); oscuro(.55);
+    const r = reto, t = torreDe(r.torre), n = r.rivales.length, h = Math.min(30, 156 / n | 0), m = MAPAS[r.mapas[r.piso]], b = 198, x = 50, w = 128, T = tonos(t.c), sube = this.t < 50 ? 1 - this.t / 50 : 0; m.dibuja(G, undefined, Clima.muestra()); oscuro(.55);
     letra(G, 'TORRE ' + t.nombre, W / 2 + 20, 7, { f: 'g', al: .5, c: '#ffd23f' });
     r.rivales.forEach((id, k) => {
       const p = PERSONAJES[porId(id)], y = b - (k + 1) * h, ya = k < r.piso, on = k === r.piso, medio = y + (h >> 1); G.fillStyle = '#16101e'; G.fillRect(x - 1, y, w + 2, h + 1); G.fillStyle = on ? '#c9343a' : tinta(T[ya ? 0 : 1]); G.fillRect(x, y + 1, w, h - 1);
@@ -119,17 +125,17 @@ const pTorre = {                                          // la torre por dentro
     techo(x, b - n * h, w, t.c); const y = Math.round(b - (r.piso + 1 - sube) * h + (h - 24) / 2); panel(12, y, 26, 24, '#3f68b8', '#ffd23f'); carita(aspectoDe(PERSONAJES[porId(r.yo)]), 12, y, 26, 24); G.fillStyle = '#ffd23f'; for (let i = 0; i < 5; i++) G.fillRect(41 + i, y + 8 + i, 1, 9 - i * 2);
     const q = PERSONAJES[porId(r.rivales[r.piso])], jefe = r.piso === n - 1, v = t.niveles[r.piso]; panel(198, 30, 174, 136); letra(G, jefe ? 'EL JEFE' : `PISO ${r.piso + 1} DE ${n}`, 285, 35, { f: 'g', al: .5, c: jefe ? '#ff6a4a' : '#ffd23f' }); muneco(aspectoDe(q), 234, 150, -1, 'quieto');
     letra(G, q.nombre, 318, 56, { al: .5, b: null }); letra(G, NIVELES[v].nombre, 318, 70, { al: .5, b: null, c: ['#8fe08a', '#ffd23f', '#ff6a4a'][v] }); letra(G, 'Se pelea en', 318, 94, { al: .5, b: null, c: '#a894bc' }); letra(G, m.nombre, 318, 106, { al: .5, b: null }); if (jefe) letra(G, 'Aguanta más', 318, 130, { al: .5, b: null, c: '#ff9a7a' });
-    panel(264, 147, 104, 12, '#3f68b8'); letra(G, Clima.nombre(), 316, 147, { al: .5, b: null }); zona(260, 141, 112, 22, () => this.clima());
-    boton('¡A PELEAR!', 224, 177, 122, true, () => this.pelea(), 16); volver(() => this.atras()); pie(`Enter pelear · ${nomTecla(memoria.teclas[0].patada)} clima · Esc volver · Tu avance queda guardado`, 'Tu avance queda guardado');
+    panel(264, 147, 104, 12, '#3f68b8'); letra(G, 'Opciones', 316, 147, { al: .5, b: null }); zona(260, 141, 112, 22, () => this.clima());
+    boton('¡A PELEAR!', 224, 177, 122, true, () => this.pelea(), 16); volver(() => this.atras()); pie(`Enter pelear · ${nomTecla(memoria.teclas[0].patada)} opciones · Esc volver · Tu avance queda guardado`, 'Tu avance queda guardado');
   }
 };
 
-const pCampeon = {
-  entra() { this.t = 0; Sonido.tema = 'menu'; Sonido.suena('gana'); this.C = Array.from({ length: 70 }, () => [Math.random() * W, Math.random() * -H, .6 + Math.random() * 1.1, elige(['#ffd23f', '#ff6a4a', '#8fe6ff', '#8fe08a', '#ffffff'])]); }, sale() { Sonido.suena('acepta'); va(pTorres); },
+const pCampeon = {                                        // d: { a, titulo, sale } si no es de una torre
+  entra(d) { this.d = d || null; this.t = 0; Sonido.tema = 'menu'; Sonido.suena('gana'); this.C = Array.from({ length: 70 }, () => [Math.random() * W, Math.random() * -H, .6 + Math.random() * 1.1, elige(['#ffd23f', '#ff6a4a', '#8fe6ff', '#8fe08a', '#ffffff'])]); }, sale() { Sonido.suena('acepta'); if (this.d) this.d.sale(); else va(pTorres); },
   paso(n) { this.t++; MAPAS[mapaN].paso(); for (const c of this.C) { c[1] += c[2]; c[0] += Math.sin((this.t + c[1]) * .05) * .5; if (c[1] > H) c[1] = -5; } if ((n.ok || n.no) && this.t > 60) this.sale(); },
   dibuja() {
-    const p = PERSONAJES[porId(reto.yo)], a = aspectoDe(p), k = TORRES.findIndex(t => t.id === reto.torre), s = TORRES[k + 1]; MAPAS[mapaN].dibuja(G); oscuro(.5); for (const [x, y, , c] of this.C) { G.fillStyle = c; G.fillRect(x | 0, y | 0, 3, 2); }
-    letra(G, '¡CAMPEÓN!', W / 2, 10, { f: 'g', z: 3, al: .5, c: '#ffd23f' }); letra(G, p.nombre + ' ganó la torre ' + TORRES[k].nombre.toLowerCase(), W / 2, 46, { al: .5 });
+    const d = this.d, p = d ? null : PERSONAJES[porId(reto.yo)], a = d ? d.a : aspectoDe(p), k = d ? 0 : TORRES.findIndex(t => t.id === reto.torre), s = d ? null : TORRES[k + 1]; MAPAS[mapaN].dibuja(G); oscuro(.5); for (const [x, y, , c] of this.C) { G.fillStyle = c; G.fillRect(x | 0, y | 0, 3, 2); }
+    letra(G, '¡CAMPEÓN!', W / 2, 10, { f: 'g', z: 3, al: .5, c: '#ffd23f' }); letra(G, d ? d.titulo : p.nombre + ' ganó la torre ' + TORRES[k].nombre.toLowerCase(), W / 2, 46, { al: .5 });
     G.fillStyle = '#16101e'; G.fillRect(W / 2 - 38, 164, 76, 14); G.fillStyle = '#c98a1e'; G.fillRect(W / 2 - 37, 165, 74, 12); G.fillStyle = '#ffd23f'; G.fillRect(W / 2 - 37, 165, 74, 3); muneco(a, W / 2, 165, 1, 'gana', this.t); corona(W / 2, 72 + Math.round(Math.sin(this.t * .06) * 2 + petiso(a) * 58));
     if (this.t > 60) { if (s) { letra(G, 'Ahora probá', 310, 100, { al: .5, c: '#8fe6ff' }); letra(G, 'LA TORRE', 310, 114, { f: 'g', al: .5, c: '#8fe6ff' }); letra(G, s.nombre, 310, 126, { f: 'g', al: .5, c: '#8fe6ff' }); } boton('SEGUIR', W / 2 - 50, 184, 100, true, () => this.sale()); }
     pie('Enter para seguir', 'Tocá SEGUIR');

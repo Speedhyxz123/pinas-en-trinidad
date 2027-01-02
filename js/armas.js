@@ -36,11 +36,11 @@ Object.defineProperty(Peleador.prototype, 'enMano', { get() { return this.arma |
 Object.assign(Pelea.prototype, {
   armaCerca(p) { let m = null, d = ALCANZA; for (const q of this.armas) { const z = Math.abs(q.x - p.x); if (q.y === 0 && z < d) { d = z; m = q; } } return m; },
   pasoArmas(vivo) {
-    if (vivo && --this.proxA <= 0) { if (this.armas.length < EN_PISO_MAX) { this.armas.push({ k: elige(Object.keys(ARMAS)), x: entero(azar(40, W - 40)), y: -225, vy: 1, t: 0, cae: 1 }); Sonido.suena('aparece'); } this.proxA = entero(azar(400, 640)); }
+    if (vivo && this.conArmas && --this.proxA <= 0) { if (this.armas.length < EN_PISO_MAX) { this.armas.push({ k: elige(Object.keys(ARMAS)), x: entero(azar(40, W - 40)), y: -225, vy: 1, t: 0, cae: 1 }); Sonido.suena('aparece'); } this.proxA = entero(azar(400, 640)); }
     for (const q of this.armas) { q.t++; if (q.y < 0) { q.vy = Math.min(3.4, q.vy + .12); q.y += q.vy; if (q.y >= 0) { q.y = 0; q.cae = 0; Sonido.suena('caearma'); this.polvo(q.x, 4); } } }
   },
   /* lo que sale volando */
-  alto(p) { return p.p.alto ? -46 : -59; },               // los enanos tiran de mas abajo
+  alto(p) { const h = p.p.alto; return h ? Math.min(-46, Math.round(-59 + (80 - h) * .9)) : -59; },               // los enanos tiran de mas abajo
   dispara(p, n, lejos, o) {                               // lejos: a cuanto del cuerpo esta la punta; si el rival esta pegado, sale antes para no aparecer atras de el
     const el = this.P[0] === p ? this.P[1] : this.P[0], hay = (el.x - p.x) * p.d; this.tiros.push({ de: p, n, arma: 1, x: p.x + p.d * (hay > 0 ? Math.min(lejos, Math.max(0, hay - 14)) : lejos), y: this.alto(p), vy: 0, g: 0, d: p.d, v: 9, espera: 0, t: 0, ...o });
   },
