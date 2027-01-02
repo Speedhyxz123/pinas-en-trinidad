@@ -1,10 +1,14 @@
 // Modo online. El servidor (carpeta servidor/) solo junta a los dos por un codigo y pasa los botones; la pelea corre igual en las dos pantallas.
 // Cada uno ve lo suyo enseguida y adivina que el otro sigue apretando lo mismo. Cuando llega lo que apreto de verdad,
 // se vuelve a ese cuadro y se rehace (rollback). Por eso Pelea.paso no puede usar Math.random ni nada que cambie de un aparato a otro.
-const VERSION_RED = 3;                                   // subirlo cuando cambien golpes, poderes o reglas: los dos tienen que tener lo mismo
+const VERSION_RED = 4;                                   // subirlo cuando cambien golpes, poderes o reglas: los dos tienen que tener lo mismo
 const EN_CASA = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
 const SERVIDOR = EN_CASA ? `http://${location.hostname}:3000` : 'https://pinas-en-trinidad.onrender.com';
-const BITS = Object.keys(VACIO), aNumero = c => BITS.reduce((a, k, i) => a | (c[k] ? 1 << i : 0), 0), aBotones = n => Object.fromEntries(BITS.map((k, i) => [k, n >> i & 1]));
+// Los botones de un cuadro van en un numero de 0 a 511, que es lo que acepta el servidor: 3 rumbos x 4 alturas x los golpes.
+// Los tres botones de armas van aparte, de 384 en adelante, solos o con PIÑA o CUBRE. Si se aprieta PATADA o PODER, el del arma espera: asi nunca tapa un golpe
+const LETRA = ['pina', 'patada', 'cubre', 'poder', 'corre'], DE_ARMA = ['usa', 'agarra', 'cambia'], ARMADO = 384;
+const aNumero = c => { const m = (c.izq && !c.der ? 1 : c.der && !c.izq ? 2 : 0) + 3 * ((c.arr ? 1 : 0) + (c.aba ? 2 : 0)), w = c.patada || c.poder ? -1 : DE_ARMA.findIndex(k => c[k]); return w < 0 ? m + 12 * LETRA.reduce((a, k, i) => a | (c[k] ? 1 << i : 0), 0) : ARMADO + m + 12 * (w * 3 + (c.pina ? 1 : c.cubre ? 2 : 0)); };
+const aBotones = n => { const c = { ...VACIO }, de = n >= ARMADO; if (de) n -= ARMADO; const m = n % 12, g = n / 12 | 0; c.izq = +(m % 3 === 1); c.der = +(m % 3 === 2); c.arr = (m / 3 | 0) & 1; c.aba = (m / 3 | 0) >> 1; if (de) { c[DE_ARMA[g / 3 | 0] || 'usa'] = 1; c.pina = +(g % 3 === 1); c.cubre = +(g % 3 === 2); } else LETRA.forEach((k, i) => { c[k] = g >> i & 1; }); return c; };
 const ATRAS = 16, GUARDA = 32;                           // ATRAS: cuantos cuadros se puede adivinar antes de esperar al otro
 const semillero = s => { const f = () => { f.s = f.s + 0x6D2B79F5 | 0; let t = Math.imul(f.s ^ f.s >>> 15, 1 | f.s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.s = s | 0; return f; };
 
@@ -15,8 +19,8 @@ const sacaFoto = o => { const r = {}; for (const k in o) if (!FIJO.has(k)) r[k] 
 const poneFoto = (o, r) => { for (const k in o) if (!FIJO.has(k) && !(k in r)) delete o[k]; for (const k in r) o[k] = copiaDe(r[k]); };
 function huella(f) {                                     // un numero que resume la pelea: si difiere, las pantallas dejaron de coincidir
   let h = 7; const u = v => { h = Math.imul(h ^ (Math.round((+v || 0) * 1000) | 0), 16777619) >>> 0; };
-  u(f.s / 1000); for (const k of ['reloj', 'ft', 'pausa', 'prox', 'round']) u(f.j[k]); u(f.j.booster?.x); u(f.j.tiros.length); u(f.j.castigo); u(f.j.etapa); for (const q of f.j.peligros) { u(q.x); u(q.t); }
-  for (const p of f.P) { for (const k of ['x', 'y', 'vx', 'vy', 'd', 'vida', 't', 'carga', 'forma', 'atur', 'ganados', 'quema', 'hasta']) u(p[k]); for (const c of p.e) u(c.charCodeAt(0)); } return h;
+  u(f.s / 1000); for (const k of ['reloj', 'ft', 'pausa', 'prox', 'round']) u(f.j[k]); u(f.j.booster?.x); u(f.j.tiros.length); u(f.j.castigo); u(f.j.etapa); for (const q of f.j.armas) { u(q.x); u(q.y); u(q.k.length); } for (const q of f.j.peligros) { u(q.x); u(q.t); }
+  for (const p of f.P) { for (const k of ['x', 'y', 'vx', 'vy', 'd', 'vida', 't', 'carga', 'forma', 'atur', 'ganados', 'quema', 'hasta']) u(p[k]); for (const c of p.e + (p.arma || '')) u(c.charCodeAt(0)); } return h;
 }
 
 class Partida {
@@ -24,9 +28,9 @@ class Partida {
     this.n = d.n; this.yo = d.yo; this.red = red; const M = MAPAS[d.mapa] || MAPAS[0], [a, b] = d.J.map(limpia);
     if (JSON.stringify(a.aspecto) === JSON.stringify(b.aspecto)) b.aspecto = aspectoAlterno(a.aspecto);
     this.mapa = M; this.susto = []; this.dado = semillero(d.semilla);
-    this.j = new Pelea(Object.assign(Object.create(M), { paso: s => { this.susto = s || []; } }), new Peleador(a.p, a.aspecto, 0, false), new Peleador(b.p, b.aspecto, 1, false));   // lo que se mueve en el mapa es adorno y va por su cuenta
+    this.j = new Pelea(Object.assign(Object.create(M), { paso: s => { this.susto = s || []; } }), new Peleador(a.p, a.aspecto, 0, false), new Peleador(b.p, b.aspecto, 1, false), { clima: Clima.limpia(d.J[0].aspecto?.clima) });   // lo que se mueve en el mapa es adorno y va por su cuenta
     this.demora = Math.max(2, Math.min(5, Math.round((red.ms || 120) / 16.7 - 6)));   // cuadros que se atrasa lo propio para disimular la distancia
-    this.f = 0; this.tope = 0; this.mio = Array(this.demora).fill(0); this.suyo = []; this.usado = []; this.fotos = []; this.malo = Infinity; this.mandado = 0; this.junta = 0; this.rehechos = 0;
+    this.f = 0; this.tope = 0; this.mio = Array(this.demora).fill(0); this.suyo = []; this.usado = []; this.fotos = []; this.malo = Infinity; this.mandado = 0; this.junta = VACIO; this.rehechos = 0;
     this.ventaja = 0; this.suVentaja = 0; this.freno = 0; this.trabado = 0; this.sonado = []; this.prueba = 60; this.mias = {}; this.suyas = {};
   }
   simula() {
@@ -43,14 +47,14 @@ class Partida {
     this.rehechos++; this.dado.s = F.s; poneFoto(this.j, F.j); this.j.P.forEach((p, i) => poneFoto(p, F.P[i])); this.f = F.f; while (this.f < hasta && !this.j.termino) this.simula();
   }
   paso(C) {
-    if (this.j.termino) return; this.junta |= aNumero(C); this.rehace(); this.mapa.paso(this.susto); this.susto = [];
+    if (this.j.termino) return; this.junta = suma(this.junta, C); this.rehace(); this.mapa.paso(this.susto); this.susto = [];
     if (!this.j.termino) {
       if (this.f - this.suyo.length >= ATRAS) {          // no llega nada del otro: se espera
-        this.trabado++; this.despacha(); if (this.trabado % 60 === 0) this.red.emite('pide', [this.n, this.suyo.length]); if (this.trabado > 60 * 25) this.red.corta('Tu rival dejó de responder'); return;
+        this.trabado++; if (this.trabado === 8) this.red.mide?.(); this.despacha(); if (this.trabado % 60 === 0) this.red.emite('pide', [this.n, this.suyo.length]); if (this.trabado > 60 * 25) this.red.corta(this.red.floja ? 'Se cortó la pelea: revisá tu conexión' : 'Tu rival dejó de responder'); return;
       }
       this.trabado = 0;
       const de = (this.ventaja - this.suVentaja) / 2; if (--this.freno <= 0 && de > .8) { this.ventaja--; this.suVentaja++; this.freno = this.f < 110 ? 3 : 20; this.despacha(); return; }   // el que va adelantado afloja un cuadro
-      this.mio.push(this.junta); this.junta = 0; this.simula();
+      this.mio.push(aNumero(this.junta)); this.junta = VACIO; this.simula();
     }
     while (this.prueba < this.f && this.prueba <= this.suyo.length) { const F = this.fotos[this.prueba % GUARDA], c = this.prueba; this.prueba += 60; if (F?.f === c) { const h = huella(F); this.mias[c] = h; this.red.emite('ve', [this.n, c, h]); this.compara(c); } }
     this.despacha(!!this.j.termino); if (this.j.termino) { pPelea.quieto = false; pPelea.i = 0; }
@@ -71,7 +75,9 @@ class Partida {
     const p = this.j.P[this.yo], x = Math.round(p.x), y = Math.round(this.j.m.piso + p.y - 100 + (tic & 16 ? 1 : 0));   // flechita para saber cual es uno
     if (!this.j.termino && this.j.fase !== 'bici') { for (const [q, c] of [[1, '#16101e'], [0, '#ffd23f']]) { g.fillStyle = c; for (let i = 0; i < 5; i++) { const w = 9 - i * 2; g.fillRect(x - (w >> 1) - q, y + i - q, w + 2 * q, 1 + 2 * q); } } if (this.j.fase === 'entra') letra(g, 'VOS', x, y - 13, { al: .5, c: '#ffd23f' }); }
     if (this.red.ms) letra(g, this.red.ms + ' ms', W / 2, H - 13, { al: .5, c: this.red.ms < 130 ? '#8fe08a' : this.red.ms < 220 ? '#ffd23f' : '#ff6a4a' });
-    if (this.trabado > 30) letra(g, this.red.viva ? 'ESPERANDO AL RIVAL' : 'RECONECTANDO', W / 2, 120, { f: 'g', al: .5, c: '#ffd23f' });
+    if (this.j.termino) return; const floja = this.red.floja, quieta = this.trabado > 40;   // si el que anda mal es uno, se lo dice; si no, se espera al otro
+    if (floja) { letra(g, 'REVISÁ TU CONEXIÓN', W / 2, quieta ? 116 : H - 27, { f: 'g', al: .5, c: '#ff8a6a' }); if (quieta && !this.red.viva) letra(g, 'Reconectando' + '.'.repeat(1 + (tic >> 5) % 3), W / 2, 128, { al: .5 }); }
+    else if (quieta) letra(g, 'ESPERANDO AL RIVAL', W / 2, 120, { f: 'g', al: .5, c: '#ffd23f' });
   }
 }
 // Lo que manda el otro no se usa sin revisar: solo valores que existen en la pantalla de personalizar
@@ -82,8 +88,10 @@ function limpia({ id, nombre, aspecto }) {
 }
 
 /* la conexion y la sala */
+const MALA = 320, DEMORA = 650;                          // ms de ida y vuelta desde los que la conexion propia se avisa, y cuanto se espera una respuesta
 const Red = {
-  s: null, sala: null, yo: 0, hay: false, partida: null, ms: 0, n: 0, clave: null,
+  s: null, sala: null, yo: 0, hay: false, partida: null, ms: 0, n: 0, clave: null, pend: 0,
+  get floja() { return !this.viva || this.ms > MALA || (this.pend > 0 && performance.now() - this.pend > DEMORA); },   // la conexion propia con el servidor: cortada, lenta o sin respuesta
   get viva() { return !!this.s?.connected; },
   emite(ev, d) { if (!this.viva) return false; this.s.emit(ev, d); return true; },
   repasa() { const p = this.partida; if (!p) return; this.emite('pide', [p.n, p.suyo.length]); p.manda(Math.max(0, p.mandado - 120)); },   // despues de un corte se vuelve a mandar lo ultimo
@@ -91,15 +99,15 @@ const Red = {
     if (this.s) { if (!this.s.active) this.s.connect(); return; } if (typeof io === 'undefined') return;
     this.clave = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
     const s = this.s = io(SERVIDOR, { transports: ['websocket', 'polling'], tryAllTransports: true, reconnectionDelay: 500, reconnectionDelayMax: 4000, timeout: 70000 });   // gratis en Render: si estaba dormido, despertarlo lleva cerca de un minuto
-    s.on('connect', () => { this.mide(); if (this.sala) s.emit('volver', { codigo: this.sala, clave: this.clave, n: this.n }, r => { if (r.mal) this.corta(r.mal); else this.repasa(); }); });
-    s.on('disconnect', por => { if (por !== 'io server disconnect') return; this.corta('Se cortó la conexión'); setTimeout(() => { if (P === pOnline) this.conecta(); }, 1500); });
+    s.on('connect', () => { this.pend = 0; this.mide(); if (this.sala) s.emit('volver', { codigo: this.sala, clave: this.clave, n: this.n }, r => { if (r.mal) this.corta('Se cortó la sala: revisá tu conexión'); else this.repasa(); }); });
+    s.on('disconnect', por => { this.pend = 0; if (por !== 'io server disconnect') return; this.corta('Se cortó la conexión'); setTimeout(() => { if (P === pOnline) this.conecta(); }, 1500); });
     s.on('sala', d => { this.hay = d.hay; this.yo = d.yo; if (d.hay && P === pOnline && P.e === 'sala') { Sonido.suena('agarra'); avisa('¡Llegó tu rival!'); va(pElige); } });
     s.on('arranca', d => { if (!this.sala || d.n <= this.n) return; this.n = d.n; this.yo = d.yo; this.partida = new Partida(d, this); Sonido.suena('acepta'); va(pPelea, this.partida); });
     s.on('e', d => this.partida?.llega(d)); s.on('ve', d => this.partida?.ve(d)); s.on('pide', ([n, k]) => { if (this.partida?.n === n) this.partida.manda(k); });
     s.on('corte', () => avisa('Se le cortó a tu rival. Esperando...')); s.on('volvio', () => { avisa('Tu rival volvió'); this.repasa(); });
-    s.on('fin', m => this.corta(m, true)); setInterval(() => this.mide(), 3000);
+    s.on('fin', m => this.corta(m, true)); setInterval(() => this.mide(), 1000);
   },
-  mide() { if (!this.viva) return; const t = performance.now(); this.s.emit('eco', () => { const m = performance.now() - t; this.ms = Math.round(this.ms ? this.ms * .7 + m * .3 : m); }); },
+  mide() { if (!this.viva || (this.pend && performance.now() - this.pend < 6000)) return; const t = this.pend = performance.now(); this.s.emit('eco', () => { if (this.pend !== t) return; this.pend = 0; const m = performance.now() - t; this.ms = Math.round(this.ms ? this.ms * .7 + m * .3 : m); }); },
   olvida() { this.sala = null; this.hay = false; this.partida = null; this.n = 0; pPelea.red = null; },
   pide(ev, d, bien) {
     const t = this.turno = {}; this.s.timeout(8000).emit(ev, { clave: this.clave, version: VERSION_RED, ...d }, (e, r) => {
@@ -109,7 +117,7 @@ const Red = {
   },
   crea() { this.pide('crear', {}, () => { this.yo = 0; this.hay = false; pOnline.pasa('sala'); }); },
   entra(codigo) { this.pide('entrar', { codigo }, () => { this.yo = 1; this.hay = true; Sonido.suena('agarra'); va(pElige); }); },
-  listo() { const p = PERSONAJES[elegidos[0]]; if (!this.emite('listo', { id: p.id, nombre: p.nombre.slice(0, 14), aspecto: aspectoDe(p), mapa: mapaN })) { avisa('Reconectando, probá de nuevo'); return; } va(pOnline, 'espera'); },
+  listo() { const p = PERSONAJES[elegidos[0]]; if (!this.emite('listo', { id: p.id, nombre: p.nombre.slice(0, 14), aspecto: { ...aspectoDe(p), clima: Clima.texto() }, mapa: mapaN })) { avisa('Reconectando, probá de nuevo'); return; } va(pOnline, 'espera'); },
   sale() { Sonido.suena('vuelve'); this.emite('salir'); this.olvida(); va(pOnline); },
   corta(m, yaCerro) { if (!this.sala) return; if (!yaCerro) this.emite('salir'); this.olvida(); Sonido.suena('cubre'); va(pOnline, 'menu', m); },
 };

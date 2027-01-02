@@ -34,9 +34,17 @@ const Sonido = {
       desenvaina: () => { R(6200, .22, .5, 0, 'highpass'); T(1800, 3200, .25, .14, 'triangle'); }, tirasable: () => { for (const t of [0, .12, .24, .36]) R(1700, .09, .5, t, 'bandpass'); }, clava: () => { R(3800, .05, .7, 0, 'highpass'); T(900, 860, .35, .25, 'triangle'); T(1370, 1330, .28, .14, 'sine'); T(150, 60, .1, .6, 'triangle'); },
       mecha: () => { for (let i = 0; i < 8; i++) R(6500, .05, .25, i * .07, 'highpass'); }, canon: () => { R(380, .5, 1.3); T(95, 26, .5, 1.1, 'sine'); R(2200, .08, .8); }, silba: () => T(1500, 420, .7, .13, 'sine'), explota: () => { R(900, .16, 1.1); R(300, .65, 1.2, .03); T(120, 24, .55, 1, 'sine'); },
       derrumbe: () => { R(260, 1.5, 1.1); T(60, 26, 1.2, .8, 'sine'); for (let i = 0; i < 9; i++) R(500 + i % 3 * 400, .12, .6, .1 + i * .13); }, cascote: () => { R(800, .14, .9); T(130, 50, .12, .6, 'triangle'); },
+      palo: () => R(900, .14, .5, .06, 'bandpass'), corta: () => R(5200, .1, .4, .05, 'highpass'), agarraarma: () => { R(2600, .04, .5, 0, 'bandpass'); T(330, 660, .09, .22, 'triangle', .03); }, caearma: () => { R(1800, .05, .6); T(240, 120, .09, .4, 'triangle'); T(520, 480, .07, .12, 'square', .07); },
+      honda: () => { T(900, 220, .09, .3, 'triangle'); R(2400, .1, .35, .03, 'bandpass'); }, vidrio: () => { R(6000, .16, .8, 0, 'highpass'); [2600, 3300, 4100, 2900].forEach((f, i) => T(f, f * .9, .07, .14, 'triangle', i * .04)); }, tiro: () => { R(2600, .07, 1); R(700, .14, .7, .01); T(210, 50, .09, .7, 'triangle'); }, escopetazo: () => { R(1500, .16, 1.3); R(320, .4, 1.1, .02); T(120, 30, .25, 1, 'sine'); R(3000, .04, .4, .36, 'bandpass'); R(2200, .05, .4, .46, 'bandpass'); },
+      truenolejos: () => { R(300, 1.5, .55); R(900, .25, .3); T(55, 26, 1.2, .4, 'sine', .05); },
       mueve: () => T(620, 620, .035, .14), acepta: () => { T(520, 520, .05, .2); T(780, 780, .09, .2, 'square', .05); }, vuelve: () => T(400, 240, .1, .18),
       campana: () => { for (const f of [880, 1320, 2210]) T(f, f * .99, 1.1, .22, 'sine'); }, ko: () => { this.suena('fuerte'); T(700, 60, .9, .3, 'sawtooth', .05); }, gana: () => [523, 523, 523, 698, 880, 1047].forEach((f, i) => T(f, f, .16, .22, 'square', [0, .12, .24, .36, .54, .72][i])),
     })[n]?.();
+  },
+  lluvia(v, f = 2600) {                                   // el ruido de fondo del clima; v = 0 lo calla
+    if (!this.ac || (!v && !this.llu) || this.lluV === v + ',' + f) return; this.lluV = v + ',' + f; const a = this.ac;
+    if (!this.llu) { const o = a.createBufferSource(), q = a.createBiquadFilter(), g = this.llu = a.createGain(), B = a.createBuffer(1, a.sampleRate * 11, a.sampleRate), D = B.getChannelData(0); for (let i = 0; i < D.length; i++) D[i] = Math.random() * 2 - 1; this.lluF = q; o.buffer = B; o.loop = true; q.type = 'bandpass'; q.Q.value = .4; g.gain.value = 0; o.connect(q).connect(g).connect(this.efe); o.start(); }
+    this.lluF.frequency.value = f; this.llu.gain.setTargetAtTime(v, a.currentTime, .3);
   },
   // El chiflido de Tolengo: sintetico, con el tono (en decenas de Hz) y el volumen (de 0 a 99) del chiflido del usuario cada 10 ms
   TONO: [262,290,305,318,328,335,338,338,337,334,325,312,298,285,280,280,280,280,280,280,286,300,310,316,319,321,322,322,321,321,321,320,320,320,321,321,323,327,331,335,337,338,340,341,343,345,348,351,354,356,360,364,368,374,385,399,409,414,416,417,417,415,413,411],

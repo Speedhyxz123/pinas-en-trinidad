@@ -15,7 +15,7 @@ function fichas(g, B, x, y, hecho = -1) {                 // los botones de un m
 // La demostracion es una pelea de verdad contra un muñeco, con los botones apretados solos
 class Demo {
   constructor(B) { this.B = B; const a = PERSONAJES[elegidos[0]] || PERSONAJES[0], m = { piso: 172, paso() { } }, nadie = PERSONAJES.find(p => p.libre); this.j = new Pelea(m, new Peleador(a, aspectoDe(a), 0, false), new Peleador(nadie, nadie.a, 1, false)); this.j.fase = 'pelea'; this.arma(); }
-  arma() { const j = this.j; j.P.forEach(p => p.nuevo()); Object.assign(j, { chispas: [], textos: [], sacude: 0, pausa: 0, prox: 1e9, reloj: 1e9 }); const [a, b] = j.P, salta = this.B[0] === '^'; a.x = 170; b.x = salta ? 214 : 206; if (this.B[1]?.endsWith('^')) b.x = 250; if (salta && this.B[1] === '<patada') b.x = 200; a.b.alfajor = 1; this.i = 0; this.t = 0; this.fin = 0; this.suelta = 0; this.de = null; }
+  arma() { const j = this.j; j.P.forEach(p => p.nuevo()); Object.assign(j, { chispas: [], textos: [], sacude: 0, pausa: 0, prox: 1e9, proxA: 1e9, reloj: 1e9 }); const [a, b] = j.P, salta = this.B[0] === '^'; a.x = 170; b.x = salta ? 214 : 206; if (this.B[1]?.endsWith('^')) b.x = 250; if (salta && this.B[1] === '<patada') b.x = 200; a.b.alfajor = 1; this.i = 0; this.t = 0; this.fin = 0; this.suelta = 0; this.de = null; }
   paso() {
     const j = this.j, a = j.P[0], c = { ...VACIO }; this.t++; b: {
       if (this.t < 30 || this.suelta-- > 0) break b; if (this.i >= this.B.length) { if (a.e === 'libre' && a.y === 0 && ++this.fin > 45) this.arma(); break b; }

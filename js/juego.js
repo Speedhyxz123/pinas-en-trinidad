@@ -67,14 +67,21 @@ const pTitulo = {
   }
 };
 const pAyuda = {
-  paso(n) { MAPAS[pTitulo.m].paso(); if (n.ok || n.no) { Sonido.suena('vuelve'); va(pTitulo); } },
+  h: 0, entra() { this.h = 0; }, otra() { this.h = 1 - this.h; Sonido.suena('mueve'); },
+  paso(n) { MAPAS[pTitulo.m].paso(); if (n.no || (n.ok && this.h)) { Sonido.suena('vuelve'); va(pTitulo); } else if (n.ok || n.izq || n.der) this.otra(); },
+  armas() {                                              // segunda hoja
+    const T = memoria.teclas, bo = (k, s) => tactil ? 'Botón ' + s + '.' : `${nomTecla(T[0][k])}, o ${nomTecla(T[1][k])} el jugador 2.`;
+    [['Agarrar', bo('agarra', 'AGARRAR') + ' Parate al lado. Otra vez, la tira.'], ['Usar', bo('usa', 'USAR')], ['Cambiar', bo('cambia', 'CAMBIAR') + ' Por la que está en el piso.'], ['De cerca', 'Palo y cuchillo: los tenés hasta que termina el round.'], ['De lejos', 'Las otras: se usan una vez y desaparecen.']].forEach(([a, b], i) => { letra(G, a, 28, 31 + i * 12, { b: null, c: '#ffd23f' }); letra(G, b, 78, 31 + i * 12, { b: null }); });
+    Object.entries(ARMAS).forEach(([k, A], i) => { const x = 76 + i % 3 * 116, y = 96 + (i / 3 | 0) * 40; G.fillStyle = '#4a3866'; G.fillRect(x - 54, y, 108, 37); ponArma(G, k, x, y + (k === 'honda' ? 11 : 9), k === 'honda' ? 1.57 : 0); letra(G, A.nombre, x, y + 16, { al: .5, b: null, c: '#ffd23f' }); letra(G, A.dato, x, y + 25, { al: .5, b: null }); });
+    letra(G, 'El clima se elige con el mapa y no cambia la pelea', W / 2, 180, { al: .5, b: null, c: '#8fe6ff' });
+  },
   dibuja() {
-    MAPAS[pTitulo.m].dibuja(G); panel(18, 26, W - 36, 170); letra(G, 'CÓMO SE JUEGA', W / 2 + 10, 10, { f: 'g', al: .5, c: '#ffd23f' });
+    MAPAS[pTitulo.m].dibuja(G); panel(18, 26, W - 36, 170); letra(G, this.h ? 'LAS ARMAS' : 'CÓMO SE JUEGA', W / 2 + 10, 10, { f: 'g', al: .5, c: '#ffd23f' }); volver(() => va(pTitulo));
+    boton(this.h ? '< ANTES' : 'ARMAS >', W - 84, 5, 76, true, () => this.otra()); pie(this.h ? 'Costados: la otra hoja · Enter para volver' : 'Costados o Enter: las armas · Esc para volver', 'Tocá Volver para salir'); if (this.h) return this.armas();
     const F = [['Ganar', 'Dejá al rival sin vida. Gana el primero que se lleva dos rounds.'], ['Correr', tactil ? 'Mantené el botón CORRE, o llevá la palanca bien lejos.' : 'Tocá dos veces hacia un costado.'], ['Golpes', 'Apuntá para un lado mientras pegás y sale otro golpe.'], ['Combos', 'Están todos en MOVIMIENTOS, en el menú o en la pausa.'], ['Agachado', 'Piña es un gancho. Patada es una barrida.'], ['Lugares', 'Artigas, los cañones y el hotel también pegan: mirá el piso.'], ['Cubrirse', 'La barrida se cubre agachado.'], ['Poder', 'Crece de a poco y con cada golpe que pegás.  ' + (tactil ? 'Botón celeste' : 'Teclas ' + nomTecla(memoria.teclas[0].poder) + ' y ' + nomTecla(memoria.teclas[1].poder))]];
     F.forEach(([a, b], i) => { letra(G, a, 28, 29 + i * 12, { b: null, c: '#ffd23f' }); letra(G, b, 84, 29 + i * 12, { b: null }); });
     letra(G, 'Boosters: saltan por el mapa y el que los toca se los queda todo el round', W / 2, 129, { al: .5, b: null, c: '#ffd23f' });
     Object.values(BOOSTERS).forEach((B, i) => { const x = 54 + i * 69; ponBooster(G, Object.keys(BOOSTERS)[i], x, 154, { escala: .045 }); letra(G, B.nombre, x, 168, { al: .5, b: null }); letra(G, B.efecto, x, 178, { al: .5, b: null, c: '#c9b8dc' }); });
-    volver(() => va(pTitulo)); pie('Enter para volver', 'Tocá Volver para salir');
   }
 };
 const barras = (p, x, y, L = 10, an = 9) => [['Velocidad', p.vel, '#7fb83a'], ['Fuerza', p.fuerza, '#e0524a'], ['Vida', p.vida, '#f2c230']].forEach(([s, v, c], j) => { const h = an > 7 ? 14 : 11; letra(G, s, x, y + j * h, { b: null }); for (let k = 0; k < L; k++) { G.fillStyle = k < Math.round((v - .65) / .7 * L) ? c : '#1e1430'; G.fillRect(x + 52 + k * an, y + 2 + j * h, an - 2, 7); } });
@@ -166,21 +173,22 @@ const pNombre = {                                        // teclado propio: anda
   }
 };
 const pMapa = {
-  entra() { this.t = 0; }, empieza() { Sonido.suena('acepta'); if (Red.sala) Red.listo(); else va(pPelea); },
-  paso(n) { MAPAS[mapaN].paso(); if (n.izq || n.der) { mapaN = vuelta(mapaN, n.der ? 1 : -1, MAPAS.length); Sonido.suena('mueve'); } if (n.ok) this.empieza(); else if (n.extra) { mapaN = entero(Math.random() * MAPAS.length); this.empieza(); } else if (n.no) { Sonido.suena('vuelve'); va(pElige); } },
+  f: 0, entra() { this.t = 0; this.f = 0; }, empieza() { Sonido.suena('acepta'); if (Red.sala) Red.listo(); else va(pPelea); },
+  paso(n) { MAPAS[mapaN].paso(); if (n.arr || n.aba) { this.f = vuelta(this.f, n.aba ? 1 : -1, 3); Sonido.suena('mueve'); } if ((n.izq || n.der) && this.f) Clima.cambia(this.f - 1, n.der ? 1 : -1); else if (n.izq || n.der) { mapaN = vuelta(mapaN, n.der ? 1 : -1, MAPAS.length); Sonido.suena('mueve'); } if (n.ok) this.empieza(); else if (n.extra) { mapaN = entero(Math.random() * MAPAS.length); this.empieza(); } else if (n.no) { Sonido.suena('vuelve'); va(pElige); } },
   dibuja() {
-    const m = MAPAS[mapaN]; m.dibuja(G); letra(G, 'ELEGÍ EL MAPA', W / 2, 8, { f: 'g', al: .5 }); G.fillStyle = 'rgba(30,18,52,.78)'; G.fillRect(0, 126, W, 90);
-    letra(G, m.nombre, W / 2, 132, { f: 'g', al: .5, c: '#ffd23f' }); letra(G, m.dato, W / 2, 143, { al: .5, b: null });
-    MAPAS.forEach((q, j) => { const x = 9 + j * 41, on = j === mapaN; panel(x, 166, 37, 21, '#000', on ? (tic & 16 ? '#ffffff' : '#ffd23f') : '#8a7a98'); G.drawImage(q.img.fondo, 0, 0, W, H, x, 166, 37, 21); G.drawImage(q.img.frente, 0, 0, W, H, x, 166, 37, 21); if (!on) { G.fillStyle = 'rgba(30,18,52,.45)'; G.fillRect(x, 166, 37, 21); } zona(x - 2, 158, 41, 38, () => { if (on) this.empieza(); else { mapaN = j; Sonido.suena('mueve'); } }); });
-    volver(() => va(pElige)); pie(`Enter pelear · ${nomTecla(memoria.teclas[0].patada)} mapa al azar · Esc volver`, 'Tocá un mapa para verlo y otra vez para pelear');
+    const m = MAPAS[mapaN], cl = Clima.texto(); m.dibuja(G, undefined, cl); Clima.adelante(G, cl, tic, m.piso); letra(G, 'ELEGÍ EL MAPA Y EL CLIMA', W / 2 + 14, 8, { f: 'g', al: .5 }); G.fillStyle = 'rgba(30,18,52,.78)'; G.fillRect(0, 112, W, 104);
+    letra(G, m.nombre, W / 2, 116, { f: 'g', al: .5, c: '#ffd23f' }); letra(G, m.dato, W / 2, 125, { al: .5, b: null });
+    MAPAS.forEach((q, j) => { const x = 9 + j * 41, y = 140, on = j === mapaN; panel(x, y, 37, 21, '#000', on ? (!this.f && tic & 16 ? '#ffffff' : '#ffd23f') : '#8a7a98'); const im = q.imgD || q.img; G.drawImage(im.fondo, 0, 0, W, H, x, y, 37, 21); G.drawImage(im.frente, 0, 0, W, H, x, y, 37, 21); if (!on) { G.fillStyle = 'rgba(30,18,52,.45)'; G.fillRect(x, y, 37, 21); } zona(x - 2, y - 4, 41, 28, () => { this.f = 0; if (on) this.empieza(); else { mapaN = j; Sonido.suena('mueve'); } }); });
+    Clima.filas(168, this.f - 1); volver(() => va(pElige)); pie(`Arriba y abajo: clima · Enter pelear · ${nomTecla(memoria.teclas[0].patada)} mapa al azar · Esc volver`, 'Tocá un mapa para verlo y otra vez para pelear');
   }
 };
 const pPelea = {
-  entra(red) { this.red = red || null; this.quieto = false; this.i = 0; Sonido.tema = 'pelea'; if (red) { modo = 1; this.j = red.j; return; } if (reto) { this.j = Reto.pelea(); return; } const [a, b] = elegidos.map(i => PERSONAJES[i]), A = aspectoDe(a); this.j = new Pelea(MAPAS[mapaN], new Peleador(a, A, 0, false), new Peleador(b, a === b ? aspectoAlterno(A) : aspectoDe(b), 1, modo === 1)); },
+  entra(red) { this.red = red || null; this.quieto = false; this.i = 0; Sonido.tema = 'pelea'; if (red) { modo = 1; this.j = red.j; return; } if (reto) { this.j = Reto.pelea(); return; } const [a, b] = elegidos.map(i => PERSONAJES[i]), A = aspectoDe(a); this.j = new Pelea(MAPAS[mapaN], new Peleador(a, A, 0, false), new Peleador(b, a === b ? aspectoAlterno(A) : aspectoDe(b), 1, modo === 1), { clima: Clima.texto() }); },
   ayuda() {                                              // con que se juega, a la vista en la pausa
     const T = memoria.teclas, J = joysticks(), corta = (q, nom, mueve) => `${q}: ${mueve} mover · ` + [['pina', 'piña'], ['patada', 'patada'], ['cubre', 'cubrirse'], ['poder', 'poder']].map(([k, s]) => nom(k) + ' ' + s).join(' · ');
     const L = tactil ? ['Palanca: mover, saltar y agacharse · CORRE: mantenelo apretado', 'Tamaño, lado y palanca fija: en CONTROLES'] : T.map((t, i) => { const m = ['izq', 'der', 'arr', 'aba'].map(k => t[k]); return corta(modo === 2 ? 'Jugador ' + (i + 1) : 'Teclado ' + (i + 1), k => nomTecla(t[k]), m.every(c => c.startsWith('Arrow')) ? 'Flechas' : m.map(nomTecla).join(' ')); });
     J.forEach((p, i) => L.push(corta('Joystick' + (J.length > 1 ? ' ' + (i + 1) : ''), k => nomBoton(p, memoria.botones[i][k]), 'Palanca')));
+    const tres = nom => ['agarra', 'usa', 'cambia'].map(nom).join(' '); if (!tactil) L.push('Armas (agarrar, usar, cambiar): ' + [...T.map(t => tres(k => nomTecla(t[k]))), ...J.map((p, i) => tres(k => nomBoton(p, memoria.botones[i][k])))].join(' · '));
     const h = L.length * 11 + 3; G.fillStyle = 'rgba(22,16,30,.85)'; G.fillRect(0, H - h, W, h); L.forEach((s, i) => letra(G, s, W / 2, H - h + 1 + i * 11, { al: .5, b: null, c: '#f0e9da' }));
   },
   op: ['SEGUIR', 'MOVIMIENTOS', 'CONTROLES', 'REVANCHA', 'CAMBIAR MAPA', 'CAMBIAR PELEADORES', 'MENÚ PRINCIPAL'], get L() { if (reto && !this.red) { const to = reto.tipo === 'torre'; return this.j.termino ? ['OTRA VEZ', to ? 'VER LA TORRE' : 'CAMBIAR PELEADOR', 'MENÚ PRINCIPAL'] : ['SEGUIR', 'MOVIMIENTOS', 'CONTROLES', to ? 'VER LA TORRE' : 'EMPEZAR DE NUEVO', 'MENÚ PRINCIPAL']; } return this.red ? (this.j.termino ? ['REVANCHA', 'CAMBIAR PELEADOR', 'SALIR DE LA SALA'] : ['SEGUIR', 'SALIR DE LA SALA']) : this.j.termino ? this.op.slice(3) : this.op; },
@@ -214,9 +222,9 @@ let antes = 0, resto = 0, automatico = true;
 let mira = 0;
 function cuadro(t) { requestAnimationFrame(cuadro); if (++mira % 15 === 0 && [...vista(), devicePixelRatio] + '' !== vistaDe) ajusta(); if (!automatico) return; resto = Math.min(resto + t - antes, 100); antes = t; let k = 0; while (resto >= 16.6 && k++ < 6) { paso(); resto -= 1000 / 60; } pinta(); }
 function pinta() {
-  zonas = []; P.dibuja(); if (tic % 10 === 0) bordes();
+  zonas = []; P.dibuja(); Clima.suena(P === pPelea && !P.quieto ? P.j.clima : ''); if (tic % 10 === 0) bordes();
   if (cartelito) { const a = ancho(cartelito.s) + 16; panel(W / 2 - a / 2 | 0, 180, a, 13, '#2f8f5b'); letra(G, cartelito.s, W / 2, 180, { al: .5, b: null }); }
 }
 vistaTacto();
-const todas = [hojaL, imgBoosters, ...MAPAS.flatMap(m => Object.values(m.img))];
+const todas = [hojaL, imgBoosters, ...MAPAS.flatMap(m => [...Object.values(m.img), ...Object.values(m.imgN || {})])];
 Promise.all(todas.map(i => i.decode())).then(() => { va(pTitulo); requestAnimationFrame(t => { antes = t; cuadro(t); }); }).catch(() => { document.getElementById('aviso').textContent = 'No se pudieron cargar las imágenes del juego. Recargá la página.'; });

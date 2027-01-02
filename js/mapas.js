@@ -74,7 +74,7 @@ const MAPAS = [
     encima(g, t) { const f = entero(t / 24) % 8; g.fillStyle = '#fff3b0'; if (f < 3) g.fillRect(164 + f * 11, 70, 6, 1); } },
   { id: 'talice', nombre: 'TALICE', dato: 'El ecoparque', piso: 207, nubes: [[80, 1, 80, 24], [110, 26, 82, 26]], hojas: [-20, W], nHojas: 9, colorHoja: ['#b5cc2e', '#6f9f2a', '#d9a441'], bichos: [[20, 143, 25, 31], [71, 142, 17, 30], [88, 150, 20, 28], [231, 162, 37, 26], [275, 164, 31, 26], [311, 131, 49, 61]],
     encima(g, t) { // rayos del sol y un brillo que recorre las letras
-      const k = entero(t / 10); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * .004, r = 15 + ((i * 5 + k) % 6); g.fillStyle = i & 1 ? '#ffd873' : '#ffb347'; g.fillRect(Math.round(60 + Math.cos(a) * r), Math.round(14 + Math.sin(a) * r), 2, 2); }
+      const k = entero(t / 10), sol = !this.clima || /^dia (despejado|ventoso)/.test(this.clima); if (sol) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + t * .004, r = 15 + ((i * 5 + k) % 6); g.fillStyle = i & 1 ? '#ffd873' : '#ffb347'; g.fillRect(Math.round(60 + Math.cos(a) * r), Math.round(14 + Math.sin(a) * r), 2, 2); }
       const q = t % 260; if (q < 60) { const L = [[45, 95], [73, 108], [103, 98], [135, 106], [168, 60], [240, 44]], [x, y] = L[entero(q / 10)]; g.fillStyle = '#ffffff'; g.fillRect(x - 3, y, 7, 1); g.fillRect(x, y - 3, 1, 7); } } },
   { id: 'placita', nombre: 'PLACITA', dato: 'Las gradas rojas', piso: 205, nubes: [], palomas: [190, 211], cuantas: 5, hojas: [60, W], nHojas: 8, colorHoja: ['#5f8f2c', '#2f6a2a', '#8fb52a'] },
   { id: 'centenario', nombre: 'PARQUE CENTENARIO', dato: 'El puente sobre el estanque', piso: 206, nubes: [[203, 6, 79, 18], [285, 0, 79, 19]], hojas: [-20, W], nHojas: 9, colorHoja: ['#e8a92a', '#c98a1e', '#8f8f2a'], patos: [150, 159, 169] },
@@ -88,11 +88,14 @@ const MAPAS = [
 for (const m of MAPAS) {
   m.img = { fondo: imagen(`mapas/${m.arte || m.id}_fondo.png`), nubes: imagen(`mapas/${m.arte || m.id}_nubes.png`), frente: imagen(`mapas/${m.arte || m.id}_frente.png`) };
   if (m.bichos) m.img.bichos = imagen(`mapas/${m.id}_bichos.png`);
+  if (m.id === 'hotel') { m.imgN = m.img; m.img = m.imgD = { fondo: imagen('mapas/hotel_dia_fondo.png'), nubes: imagen('mapas/estacion_nubes.png'), frente: imagen('mapas/hotel_dia_frente.png') }; }   // tiene un dibujo de dia y otro de noche
   m.t = 0; m.nub = m.nubes.map((c, i) => ({ c, x: c[0], v: .05 + (i % 3) * .025 }));
   m.vivos = [...(m.bichos || []).map(c => new Bicho(m, c)), ...(m.patos || []).map((y, i) => new Pato(m, y, i)), ...Array.from({ length: m.nAutos || 0 }, (_, i) => new Auto(m, i)), ...Array.from({ length: m.cuantas || 0 }, () => new Paloma(m)), ...Array.from({ length: m.nHojas || 0 }, () => new Hojita(m))];
-  m.paso = (susto = []) => { m.t++; for (const n of m.nub) { n.x += n.v; if (n.x > W + 4) n.x = -n.c[2] - 4; } for (const v of m.vivos) v.paso(susto); };
-  m.dibuja = function (g, j) {                            // j: la pelea, si hay una; los escenarios que se mueven la miran
+  m.clima = ''; m.paso = (susto = []) => { m.t++; if (m.clima) Clima.paso(m); const rafaga = m.clima.endsWith('ventoso') ? 7 : 1; for (const n of m.nub) { n.x += n.v * rafaga; if (n.x > W + 4) n.x = -n.c[2] - 4; } for (const v of m.vivos) v.paso(susto); };
+  m.dibuja = function (g, j, clima = j?.clima || '') {    // j: la pelea, si hay una; los escenarios que se mueven la miran
+    m.clima = clima; if (m.imgN) m.img = clima.startsWith('noche') ? m.imgN : m.imgD; const q = clima && Clima.lee(clima), fila = (m.etapas ? (j ? j.etapa : 0) : entero(m.t / 9) % 8) * H;
     g.drawImage(m.img.fondo, 0, 0); for (const n of m.nub) g.drawImage(m.img.nubes, ...n.c, entero(n.x), n.c[1], n.c[2], n.c[3]);
-    g.drawImage(m.img.frente, 0, (m.etapas ? (j ? j.etapa : 0) : entero(m.t / 9) % 8) * H, W, H, 0, 0, W, H); if (m.encima) m.encima(g, m.t, j); for (const v of m.vivos) v.dibuja(g);
+    const pinta = g => { g.drawImage(m.img.frente, 0, fila, W, H, 0, 0, W, H); if (m.encima) m.encima(g, m.t, j); for (const v of m.vivos) v.dibuja(g); };
+    if (q) { Clima.cielo(g, q, m.t, !!m.imgN); Clima.frente(g, m, q, m.t, fila, pinta); } else pinta(g);
   };
 }

@@ -1,14 +1,15 @@
 // Teclado, joystick y pantalla tactil. Todo termina en los mismos botones: VACIO en pelea.js
-const ACCIONES = [['izq', 'Izquierda'], ['der', 'Derecha'], ['arr', 'Saltar'], ['aba', 'Agacharse'], ['pina', 'Piña'], ['patada', 'Patada'], ['cubre', 'Cubrirse'], ['poder', 'Poder']];
+const ACCIONES = [['izq', 'Izquierda'], ['der', 'Derecha'], ['arr', 'Saltar'], ['aba', 'Agacharse'], ['pina', 'Piña'], ['patada', 'Patada'], ['cubre', 'Cubrirse'], ['poder', 'Poder'], ['agarra', 'Agarrar o tirar arma'], ['usa', 'Usar arma'], ['cambia', 'Cambiar arma']];
 const TECLAS0 = () => [
-  { izq: 'KeyA', der: 'KeyD', arr: 'KeyW', aba: 'KeyS', pina: 'KeyF', patada: 'KeyG', cubre: 'KeyH', poder: 'KeyR' },
-  { izq: 'ArrowLeft', der: 'ArrowRight', arr: 'ArrowUp', aba: 'ArrowDown', pina: 'KeyJ', patada: 'KeyK', cubre: 'KeyL', poder: 'KeyU' }];
-const BOTONES0 = () => [{ arr: 0, pina: 2, patada: 3, cubre: 1, poder: 5 }, { arr: 0, pina: 2, patada: 3, cubre: 1, poder: 5 }];
+  { izq: 'KeyA', der: 'KeyD', arr: 'KeyW', aba: 'KeyS', pina: 'KeyF', patada: 'KeyG', cubre: 'KeyH', poder: 'KeyR', agarra: 'KeyE', usa: 'KeyT', cambia: 'KeyQ' },
+  { izq: 'ArrowLeft', der: 'ArrowRight', arr: 'ArrowUp', aba: 'ArrowDown', pina: 'KeyJ', patada: 'KeyK', cubre: 'KeyL', poder: 'KeyU', agarra: 'KeyO', usa: 'KeyI', cambia: 'KeyP' }];
+const BOTONES0 = () => [0, 1].map(() => ({ arr: 0, pina: 2, patada: 3, cubre: 1, poder: 5, agarra: 4, usa: 7, cambia: 6 }));
 const TACTIL0 = () => ({ medida: 1, zurdo: 0, fija: 0, vibra: 1 });
 if (!Array.isArray(memoria.teclas)) memoria.teclas = TECLAS0(); if (!Array.isArray(memoria.botones)) memoria.botones = BOTONES0(); if (!memoria.tactil) memoria.tactil = TACTIL0();
 // quien ya tenia controles guardados recibe el boton nuevo en un lugar libre
-memoria.teclas.forEach((T, i) => { if (!T.poder) T.poder = [TECLAS0()[i].poder, 'KeyQ', 'KeyO', 'KeyY', 'KeyP'].find(k => !memoria.teclas.some(t => Object.values(t).includes(k))); });
-memoria.botones.forEach(T => { T.poder ??= [5, 4, 7, 6].find(b => !Object.values(T).includes(b)); });
+memoria.teclas.forEach((T, i) => { if (!T.poder) T.poder = [TECLAS0()[i].poder, 'KeyQ', 'KeyO', 'KeyY', 'KeyP'].find(k => !memoria.teclas.some(t => Object.values(t).includes(k)));
+  delete T.arma; for (const q of ['agarra', 'usa', 'cambia']) if (!T[q]) T[q] = [TECLAS0()[i][q], 'KeyY', 'KeyB', 'KeyN', 'KeyV', 'KeyC', 'KeyX', 'KeyM'].find(k => !memoria.teclas.some(t => Object.values(t).includes(k))); });
+memoria.botones.forEach(T => { delete T.arma; for (const k of ['poder', 'agarra', 'usa', 'cambia']) T[k] ??= [BOTONES0()[0][k], 5, 4, 7, 6, 10, 11].find(b => !Object.values(T).includes(b)); });
 memoria.nombres ||= {}; memoria.joy ??= 1;               // joy: a quien le toca el unico joystick cuando juegan dos
 const FLECHA = { ArrowLeft: 'Flecha izq.', ArrowRight: 'Flecha der.', ArrowUp: 'Flecha arr.', ArrowDown: 'Flecha ab.', Space: 'Espacio', ShiftLeft: 'Shift izq.', ShiftRight: 'Shift der.', ControlLeft: 'Ctrl izq.', ControlRight: 'Ctrl der.', AltLeft: 'Alt', AltRight: 'Alt Gr', Tab: 'Tab', Backspace: 'Borrar' };
 const nomTecla = c => FLECHA[c] || (c.startsWith('Numpad') ? 'Num ' + (memoria.nombres[c] || c.slice(6)) : memoria.nombres[c] || c.replace(/^Key|^Digit/, ''));
@@ -40,8 +41,9 @@ function muestraTacto() {                                // con el telefono para
   const pelea = P === pPelea && !P.quieto && !P.j.termino, menu = !pelea && ALTO > ANCHO, v = tactil && (pelea || menu);
   if (v) {
     const b = k => document.querySelector(`#botones [data-a=${k}]`), p = pelea ? P.j.P[miLado()].p : PERSONAJES[elegidos[0]], extra = P === pElige && !P.solo && PERSONAJES[P.i].libre ? 'VESTIR' : P === pMapa ? 'AZAR' : P === pNombre ? 'BORRAR' : '', m = menu + extra + p.id;
-    if (m !== modoTacto) { modoTacto = m; $('tactil').classList.toggle('menu', menu); b('pina').textContent = menu ? 'ELEGIR' : 'PIÑA'; b('cubre').textContent = menu ? 'VOLVER' : 'CUBRE'; b('patada').textContent = menu ? extra : 'PATADA'; b('patada').hidden = menu && !extra; b('corre').hidden = menu; b('poder').hidden = menu || !p.poder; b('poder').textContent = p.boton || ''; }
-    if (!menu) { const y = pPelea.j.P[miLado()], c = Math.round((y.forma ? y.forma / FORMA : y.carga) * 50) * 2 + '%', q = b('poder'); if (q.dataset.c !== c) { q.dataset.c = c; q.style.setProperty('--c', c); } q.classList.toggle('listo', y.listo); }
+    if (m !== modoTacto) { modoTacto = m; $('tactil').classList.toggle('menu', menu); b('pina').textContent = menu ? 'ELEGIR' : 'PIÑA'; b('cubre').textContent = menu ? 'VOLVER' : 'CUBRE'; b('patada').textContent = menu ? extra : 'PATADA'; b('patada').hidden = menu && !extra; b('corre').hidden = b('usa').hidden = b('agarra').hidden = menu; if (menu) b('cambia').hidden = true; b('poder').hidden = menu || !p.poder; b('poder').textContent = p.boton || ''; }
+    if (!menu) { const y = pPelea.j.P[miLado()], c = Math.round((y.forma ? y.forma / FORMA : y.carga) * 50) * 2 + '%', q = b('poder'); if (q.dataset.c !== c) { q.dataset.c = c; q.style.setProperty('--c', c); } q.classList.toggle('listo', y.listo);
+      const a = b('agarra'), cerca = !!pPelea.j.armaCerca(y), s = y.arma ? 'TIRAR' : 'AGARRAR'; if (a.textContent !== s) a.textContent = s; a.classList.toggle('listo', cerca && !y.arma); b('usa').classList.toggle('listo', !!y.arma); b('cambia').hidden = !(y.arma && cerca); }
   }
   if ($('tactil').hidden === !v) return; $('tactil').hidden = !v; if (!v) sueltaTodo(); }
 function vistaTacto() { const t = memoria.tactil; $('tactil').className = 'm' + t.medida + (t.zurdo ? ' zurdo' : ''); modoTacto = ''; }
@@ -63,7 +65,7 @@ $('tactil').addEventListener('pointerdown', e => {
   const izquierda = e.clientX - $('marco').getBoundingClientRect().left < ANCHO / 2, d = { x: e.clientX, y: e.clientY };
   if (izquierda !== !!memoria.tactil.zurdo) { if ([...dedos.values()].some(q => q.palanca)) return; const b = $('base'); d.palanca = 1; d.r = b.offsetWidth * .36; b.className = 'on';
     if (memoria.tactil.fija) { const q = b.getBoundingClientRect(); d.x0 = q.left + q.width / 2; d.y0 = q.top + q.height / 2; } else { const q = $('tactil').getBoundingClientRect(); d.x0 = d.x; d.y0 = d.y; b.style.left = d.x - q.left - b.offsetWidth / 2 + 'px'; b.style.top = d.y - q.top - b.offsetHeight / 2 + 'px'; } }
-  dedos.set(e.pointerId, d); const antes = { ...dedo }; lee(); for (const k of ['pina', 'patada', 'cubre', 'poder']) if (dedo[k] && !antes[k]) toqueDedo.add(k);
+  dedos.set(e.pointerId, d); const antes = { ...dedo }; lee(); for (const k of ['pina', 'patada', 'cubre', 'poder', 'agarra', 'usa', 'cambia']) if (dedo[k] && !antes[k]) toqueDedo.add(k);
 });
 const toqueDedo = new Set();                             // un toque mas corto que un cuadro igual cuenta
 addEventListener('pointermove', e => { const d = dedos.get(e.pointerId); if (!d) return; d.x = e.clientX; d.y = e.clientY; lee(); });
@@ -139,17 +141,17 @@ const pControles = {
     else if (n.ok) this.elige(this.f, this.c); else if (n.no) { Sonido.suena('vuelve'); this.sale(); }
   },
   dibuja() {
-    this.mapa.dibuja(G); panel(12, 24, W - 24, 176); volver(() => { this.espera ? this.espera = null : this.sale(); }); letra(G, 'CONTROLES', W / 2, 8, { f: 'g', al: .5, c: '#ffd23f' });
-    const J = joysticks(), X = [82, 156, 230, 302], AN = 70; ['TECLADO 1', 'TECLADO 2', 'JOYSTICK 1', 'JOYSTICK 2'].forEach((s, c) => letra(G, s, X[c] + AN / 2 - 2, 25, { al: .5, b: null, c: c > 1 && !J[c - 2] ? '#8a7a98' : '#ffd23f' }));
+    this.mapa.dibuja(G, this.enPausa ? pPelea.j : undefined); panel(12, 24, W - 24, 176); volver(() => { this.espera ? this.espera = null : this.sale(); }); letra(G, 'CONTROLES', W / 2, 8, { f: 'g', al: .5, c: '#ffd23f' });
+    const J = joysticks(), X = [118, 182, 246, 310], AN = 62; ['TECLADO 1', 'TECLADO 2', 'JOYSTICK 1', 'JOYSTICK 2'].forEach((s, c) => letra(G, s, X[c] + AN / 2 - 2, 25, { al: .5, b: null, c: c > 1 && !J[c - 2] ? '#8a7a98' : '#ffd23f' }));
     ACCIONES.forEach(([k, s], f) => {
-      const y = 37 + f * 12; letra(G, s, 20, y, { b: null, c: f === this.f ? '#ffd23f' : '#ffffff' });
+      const y = 36 + f * 11; letra(G, s, 18, y, { b: null, c: f === this.f ? '#ffd23f' : '#ffffff' });
       for (let c = 0; c < 4; c++) {
         const on = f === this.f && c === this.c, esp = on && this.espera, fijo = c > 1 && !(k in BOTONES0()[0]), t = c < 2 ? nomTecla(memoria.teclas[c][k]) : fijo ? 'Palanca' : nomBoton(J[c - 2], memoria.botones[c - 2][k]);
-        G.fillStyle = esp ? (tic & 16 ? '#ffd23f' : '#c98a1e') : on ? '#c9343a' : '#4a3866'; G.fillRect(X[c], y, AN - 2, 11); letra(G, esp ? 'Apretá...' : t, X[c] + AN / 2 - 1, y, { al: .5, b: null, c: esp ? '#16101e' : c > 1 && !J[c - 2] ? '#a894bc' : '#ffffff' }); zona(X[c], y, AN, 12, () => this.elige(f, c));
+        G.fillStyle = esp ? (tic & 16 ? '#ffd23f' : '#c98a1e') : on ? '#c9343a' : '#4a3866'; G.fillRect(X[c], y, AN - 2, 10); letra(G, esp ? 'Apretá...' : t, X[c] + AN / 2 - 1, y, { al: .5, b: null, c: esp ? '#16101e' : c > 1 && !J[c - 2] ? '#a894bc' : '#ffffff' }); zona(X[c], y, AN, 11, () => this.elige(f, c));
       }
     });
-    const t = memoria.tactil, V = ['Un solo joystick, de a dos: es del jugador ' + (memoria.joy + 1), 'Botones del teléfono: ' + ['chicos', 'normales', 'grandes'][t.medida], 'Palanca del teléfono: a la ' + (t.zurdo ? 'derecha' : 'izquierda'), 'Palanca: ' + (t.fija ? 'fija en su lugar' : 'aparece donde apoyás el dedo'), 'Vibración: ' + (t.vibra ? 'sí' : 'no'), 'Volver todo al original'];
-    V.forEach((s, i) => { const f = ACCIONES.length + i, y = 133 + i * 11; G.fillStyle = f === this.f ? '#c9343a' : '#4a3866'; G.fillRect(20, y, W - 42, 10); letra(G, s, W / 2, y, { al: .5, b: null, c: i === 5 ? '#ffd23f' : '#ffffff' }); zona(20, y, W - 42, 11, () => this.elige(f, 0)); });
+    const t = memoria.tactil, V = ['Joystick único, de a dos: jugador ' + (memoria.joy + 1), 'Botones del teléfono: ' + ['chicos', 'normales', 'grandes'][t.medida], 'Palanca del teléfono: a la ' + (t.zurdo ? 'derecha' : 'izquierda'), 'Palanca: ' + (t.fija ? 'fija en su lugar' : 'donde apoyás el dedo'), 'Vibración: ' + (t.vibra ? 'sí' : 'no'), 'Volver todo al original'];
+    V.forEach((s, i) => { const f = ACCIONES.length + i, x = 18 + i % 2 * 176, y = 161 + (i >> 1) * 13; G.fillStyle = f === this.f ? '#c9343a' : '#4a3866'; G.fillRect(x, y, 172, 11); letra(G, s, x + 86, y, { al: .5, b: null, c: i === 5 ? '#ffd23f' : '#ffffff' }); zona(x, y, 174, 13, () => this.elige(f, 0)); });
     pie(this.espera ? 'Apretá la tecla o el botón que quieras · Esc cancela' : J.length ? 'Joystick detectado: ' + J.length + ' · Enter para cambiar un botón' : 'Enter para cambiar un botón · Esc para volver', this.espera ? 'Apretá la tecla o el botón que quieras' : 'Tocá un botón para cambiarlo');
   }
 };

@@ -25,7 +25,7 @@ let reto = null;                                          // null: pelea comun. 
 const Reto = {
   mapa: no => sortea(MAPAS.map((m, i) => i), [no]),
   elegido(i) {                                            // ya eligio con quien juega
-    elegidos[0] = i; if (reto.tipo === 'infinito') { this.infinito(i); return va(pPelea); }
+    elegidos[0] = i; if (reto.tipo === 'infinito') { this.infinito(i); return va(pClima, reto.mapa, () => va(pPelea), () => { reto = { tipo: 'infinito' }; va(pElige); }); }
     const t = torreDe(reto.torre), R = rivales(t.niveles.length, i), M = []; for (const r of R) M.push(this.mapa(M[M.length - 1]));
     memoria.avance = { torre: t.id, yo: PERSONAJES[i].id, rivales: R.map(r => PERSONAJES[r].id), mapas: M, piso: 0 }; guarda(); this.sigue();
   },
@@ -35,7 +35,7 @@ const Reto = {
     const r = reto, to = r.tipo === 'torre', t = to && torreDe(r.torre), jefe = to && r.piso === r.rivales.length - 1, k = to ? porId(r.rivales[r.piso]) : r.rival, yo = porId(r.yo), x = to ? 0 : extraInfinito(r.n), [kv, kf] = jefe ? t.jefe : [1 + x, 1 + x];
     const a = PERSONAJES[yo], b = PERSONAJES[k], reglas = to ? { nivel: t.niveles[r.piso], rotulo: jefe ? 'EL JEFE' : 'PISO ' + (r.piso + 1) } : { nivel: nivelInfinito(r.n), meta: 1, rotulo: 'RIVAL ' + (r.n + 1), van: r.n };
     mapaN = to ? r.mapas[r.piso] : r.mapa; modo = 1; elegidos[1] = k;
-    const j = new Pelea(MAPAS[mapaN], new Peleador(a, aspectoDe(a), 0, false), new Peleador({ ...b, vida: b.vida * kv, fuerza: b.fuerza * kf }, aspectoDe(b), 1, true), reglas);
+    const j = new Pelea(MAPAS[mapaN], new Peleador(a, aspectoDe(a), 0, false), new Peleador({ ...b, vida: b.vida * kv, fuerza: b.fuerza * kf }, aspectoDe(b), 1, true), { ...reglas, clima: Clima.texto() });
     if (!to && r.n) { const p = j.P[0]; p.vida = p.fant = p.max * r.vida; p.carga = r.carga; j.textos.push({ x: p.x, y: -96, t: 80, s: '+ VIDA', c: '#8fe08a' }); }
     return j;
   },
@@ -105,10 +105,10 @@ const pTorres = {
 };
 
 const pTorre = {                                          // la torre por dentro: los rivales de abajo hacia arriba y tu cara subiendo
-  entra(subio) { this.t = subio ? 0 : 99; Sonido.tema = 'menu'; if (subio) Sonido.suena('agarra'); }, pelea() { Sonido.suena('acepta'); va(pPelea); }, atras() { Sonido.suena('vuelve'); va(pTorres); },
-  paso(n) { this.t++; MAPAS[reto.mapas[reto.piso]].paso(); if (n.ok && this.t > 20) this.pelea(); else if (n.no) this.atras(); },
+  entra(subio) { this.t = subio ? 0 : 99; Sonido.tema = 'menu'; if (subio) Sonido.suena('agarra'); }, pelea() { Sonido.suena('acepta'); va(pPelea); }, clima() { Sonido.suena('acepta'); va(pClima, reto.mapas[reto.piso], () => va(pTorre), () => va(pTorre)); }, atras() { Sonido.suena('vuelve'); va(pTorres); },
+  paso(n) { this.t++; MAPAS[reto.mapas[reto.piso]].paso(); if (n.ok && this.t > 20) this.pelea(); else if (n.extra) this.clima(); else if (n.no) this.atras(); },
   dibuja() {
-    const r = reto, t = torreDe(r.torre), n = r.rivales.length, h = Math.min(30, 156 / n | 0), m = MAPAS[r.mapas[r.piso]], b = 198, x = 50, w = 128, T = tonos(t.c), sube = this.t < 50 ? 1 - this.t / 50 : 0; m.dibuja(G); oscuro(.55);
+    const r = reto, t = torreDe(r.torre), n = r.rivales.length, h = Math.min(30, 156 / n | 0), m = MAPAS[r.mapas[r.piso]], b = 198, x = 50, w = 128, T = tonos(t.c), sube = this.t < 50 ? 1 - this.t / 50 : 0; m.dibuja(G, undefined, Clima.texto()); oscuro(.55);
     letra(G, 'TORRE ' + t.nombre, W / 2 + 20, 7, { f: 'g', al: .5, c: '#ffd23f' });
     r.rivales.forEach((id, k) => {
       const p = PERSONAJES[porId(id)], y = b - (k + 1) * h, ya = k < r.piso, on = k === r.piso, medio = y + (h >> 1); G.fillStyle = '#16101e'; G.fillRect(x - 1, y, w + 2, h + 1); G.fillStyle = on ? '#c9343a' : tinta(T[ya ? 0 : 1]); G.fillRect(x, y + 1, w, h - 1);
@@ -119,7 +119,8 @@ const pTorre = {                                          // la torre por dentro
     techo(x, b - n * h, w, t.c); const y = Math.round(b - (r.piso + 1 - sube) * h + (h - 24) / 2); panel(12, y, 26, 24, '#3f68b8', '#ffd23f'); carita(aspectoDe(PERSONAJES[porId(r.yo)]), 12, y, 26, 24); G.fillStyle = '#ffd23f'; for (let i = 0; i < 5; i++) G.fillRect(41 + i, y + 8 + i, 1, 9 - i * 2);
     const q = PERSONAJES[porId(r.rivales[r.piso])], jefe = r.piso === n - 1, v = t.niveles[r.piso]; panel(198, 30, 174, 136); letra(G, jefe ? 'EL JEFE' : `PISO ${r.piso + 1} DE ${n}`, 285, 35, { f: 'g', al: .5, c: jefe ? '#ff6a4a' : '#ffd23f' }); muneco(aspectoDe(q), 234, 150, -1, 'quieto');
     letra(G, q.nombre, 318, 56, { al: .5, b: null }); letra(G, NIVELES[v].nombre, 318, 70, { al: .5, b: null, c: ['#8fe08a', '#ffd23f', '#ff6a4a'][v] }); letra(G, 'Se pelea en', 318, 94, { al: .5, b: null, c: '#a894bc' }); letra(G, m.nombre, 318, 106, { al: .5, b: null }); if (jefe) letra(G, 'Aguanta más', 318, 130, { al: .5, b: null, c: '#ff9a7a' });
-    boton('¡A PELEAR!', 224, 177, 122, true, () => this.pelea(), 16); volver(() => this.atras()); pie('Enter para pelear · Esc volver · Tu avance queda guardado', 'Tu avance queda guardado');
+    panel(264, 147, 104, 12, '#3f68b8'); letra(G, Clima.nombre(), 316, 147, { al: .5, b: null }); zona(260, 141, 112, 22, () => this.clima());
+    boton('¡A PELEAR!', 224, 177, 122, true, () => this.pelea(), 16); volver(() => this.atras()); pie(`Enter pelear · ${nomTecla(memoria.teclas[0].patada)} clima · Esc volver · Tu avance queda guardado`, 'Tu avance queda guardado');
   }
 };
 

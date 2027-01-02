@@ -33,6 +33,10 @@ body{position:fixed;left:0;top:0;right:0;bottom:0}
 [data-a=patada]{right:0;bottom:calc(var(--b)*.42);background:#e08a2e}
 [data-a=poder]{right:0;bottom:calc(var(--b)*1.5);background:#2f9aa8}
 [data-a=corre]{left:calc(var(--b)*.08);bottom:calc(var(--b)*2.15);background:#2f8f5b}
+[data-a=usa]{right:0;bottom:calc(var(--b)*2.58);background:#7d4fb0}
+#botones [data-a=agarra],#botones [data-a=cambia]{width:calc(var(--b)*.83);height:calc(var(--b)*.83);font-size:calc(var(--b)*.15);background:#9a6a2e}
+[data-a=agarra]{left:calc(var(--b)*.1);bottom:calc(var(--b)*3.24)}
+[data-a=cambia]{right:0;bottom:calc(var(--b)*3.66)}
 #botones [hidden]{display:none}
 [data-a=cubre]{left:calc(var(--b)*.08);top:0;background:#3f68b8}
 #pausa{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 24px);width:48px;height:40px;background:#33234a;border:3px solid #f0e9da;border-radius:10px;box-sizing:border-box;opacity:.85;color:#fff;font:700 18px/34px monospace;text-align:center}
@@ -45,16 +49,21 @@ body{position:fixed;left:0;top:0;right:0;bottom:0}
 .acostado #botones [data-a=pina]{left:0;right:auto;bottom:0}
 .acostado #botones [data-a=patada]{right:0;left:auto;bottom:calc(var(--b)*.5)}
 .acostado #botones [data-a=cubre]{left:0;right:auto;top:auto;bottom:calc(var(--b)*1.12)}
+.acostado #botones [data-a=usa]{left:0;right:auto;bottom:calc(var(--b)*2.24)}
+.acostado #botones [data-a=agarra]{left:auto;right:calc(var(--b)*2.24);bottom:calc(var(--b)*1.5)}
+.acostado #botones [data-a=cambia]{left:auto;right:calc(var(--b)*2.24);bottom:calc(var(--b)*2.45)}
 .acostado #botones [data-a=corre]{right:0;left:auto;bottom:calc(var(--b)*1.62)}
 .acostado #botones [data-a=poder]{right:0;left:auto;bottom:calc(var(--b)*2.74)}
 .acostado #pausa{right:auto;left:calc(env(safe-area-inset-left) + 14px)}
 .acostado.justo #tactil #pausa{left:50%;right:auto;top:var(--reloj);margin-left:-22px;width:44px;height:34px;line-height:28px;font-size:15px}
+#botones [data-a=usa].listo,#botones [data-a=agarra].listo,#botones [data-a=cambia]{opacity:1;border-color:#ffd23f}
 /* el poder se va llenando en el mismo boton y brilla cuando esta listo */
 #botones [data-a=poder]{background:linear-gradient(to top,#2f9aa8 var(--c,0%),#1d3f52 var(--c,0%))}
 #botones [data-a=poder].listo{opacity:1;border-color:#8fe6ff;box-shadow:0 0 0 3px #16101e,0 0 14px 4px #8fe6ff}
 .zurdo #base{left:auto;right:calc(env(safe-area-inset-right) + 14px)}
 .zurdo #botones{right:auto;left:calc(env(safe-area-inset-left) + 12px)}
-.acostado .zurdo #botones [data-a=pina],.acostado .zurdo #botones [data-a=cubre]{left:auto;right:0}
+.acostado .zurdo #botones [data-a=pina],.acostado .zurdo #botones [data-a=cubre],.acostado .zurdo #botones [data-a=usa]{left:auto;right:0}
+.acostado .zurdo #botones [data-a=agarra],.acostado .zurdo #botones [data-a=cambia]{right:auto;left:calc(var(--b)*2.24)}
 .acostado .zurdo #botones [data-a=patada],.acostado .zurdo #botones [data-a=corre],.acostado .zurdo #botones [data-a=poder]{right:auto;left:0}
 .acostado .zurdo #pausa{left:auto;right:calc(env(safe-area-inset-right) + 14px)}
 /* con el telefono parado no se juega: hay que girarlo */
@@ -75,7 +84,7 @@ body.gira #gira{display:flex}
 <canvas id="juego" width="384" height="216" aria-label="Piñas en Trinidad, juego de peleas"></canvas>
 <div id="tactil" hidden>
   <div id="base"><div id="perilla"></div></div>
-  <div id="botones"><div data-a="cubre">CUBRE</div><div data-a="pina">PIÑA</div><div data-a="patada">PATADA</div><div data-a="corre">CORRE</div><div data-a="poder" hidden>CHIFLA</div></div>
+  <div id="botones"><div data-a="cubre">CUBRE</div><div data-a="pina">PIÑA</div><div data-a="patada">PATADA</div><div data-a="corre">CORRE</div><div data-a="poder" hidden>CHIFLA</div><div data-a="usa">USAR</div><div data-a="agarra">AGARRAR</div><div data-a="cambia" hidden>CAMBIAR</div></div>
   <div id="pausa" role="button" aria-label="Pausa"></div>
 </div>
 <div id="gira" role="alert"><i></i><b>GIRÁ EL TELÉFONO</b><span>Para jugar, poné la pantalla horizontal.</span><small id="comogira"></small></div>
@@ -91,6 +100,8 @@ body.gira #gira{display:flex}
 <script src="js/poderes.js"></script>
 <script src="js/ruinas.js"></script>
 <script src="js/escenarios.js"></script>
+<script src="js/armas.js"></script>
+<script src="js/clima.js"></script>
 <script src="js/controles.js"></script>
 <script src="js/socket.io.min.js"></script>
 <script src="js/red.js"></script>

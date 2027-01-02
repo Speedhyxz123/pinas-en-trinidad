@@ -150,7 +150,7 @@ function articula(p, d, L1, L2, lado) {                 // codo o rodilla entre 
   return [[p[0] + dx * a / D + dy / D * h * lado, p[1] + dy * a / D - dx / D * h * lado], d];
 }
 
-function dibujaPersona(A, q, gesto) {
+function dibujaPersona(A, q, gesto, arma) {
   if (A.sonrie && gesto === 'normal') gesto = 'risa'; const L = new Lienzo(), alto = A.alto || 1, K = CUERPO[A.cuerpo] || 1, k = 1 + (K - 1) * .55;
   const v = q.v || 0, incl = q.l + v, rota = (x, y) => { if (!v) return [x, y]; const g = giro(x, y + 40, v); return [g[0], g[1] - 40]; };   // v: voltereta alrededor de la cintura
   const P = (x, y) => { const g = rota(x, y); return [OX + g[0], OY + g[1]]; }, mas = (p, x, y, a) => { const g = giro(x, y, a); return [p[0] + g[0], p[1] + g[1]]; };
@@ -227,13 +227,19 @@ function dibujaPersona(A, q, gesto) {
     if (A.cabeza === 'pulpo') COLGANTES.forEach((T, n) => { const o = Math.sin(q.n[1] * 1.7 + n * 2) * 1.6, pt = T.map(([x, y], i) => mas(c, x, y + o * i / 3, a)); L.grupo([0, 1, 2].map(i => tramo(pt[i], pt[i + 1], 2.7 - i * .6, 2.1 - i * .6, (u, v) => (n & 1 ? u : -u) > .25 && v > .25 && v < .75 ? VENTOSA : PULPO))); });
     L.grupo([{ caja: [cx - 17, cy - 17, cx + 17, cy + 15], color(x, y) { const g = giro(x - cx, y - cy, -a); return f(Math.round(g[0]), Math.round(g[1])); } }]);
   };
+  let punta = null;                                     // donde termina el caño, para que el fuego salga de ahi
+  const empuna = () => {                                // el arma en la mano de adelante; la mano se dibuja encima
+    if (!arma || q.olla || q.mic) return; const [, h] = articula(hN, mas(cue, q.n[0], q.n[1], v), 13, 13, -1), a = (q.ar ?? ARMAS[arma].idle) + v;
+    const E = (x, y) => mas(h, x + 1, y, a), mano = articula(hL, mas(cue, q.f[0], q.f[1], v), 13, 13, -1)[1]; formasArma(arma, E, q.bomba || 0, q.tira > 0).forEach(f => L.grupo(f)); if (ARMAS[arma].punta) { const t = E(...ARMAS[arma].punta); punta = [t[0] - OX, t[1] - OY]; }
+    if (q.tira) { L.grupo([-8, 8].map(x => tramo(E(x, -15), mano, .9, .9, () => tonos('#e0524a')))); L.grupo([tramo(mano, mas(mano, 1, 0, 0), 3, 3, () => tonos('#a8a2b4'))]); }   // la goma estirada hasta la otra mano, con la piedra
+  };
   brazo(hL, q.f); pierna(3 * k, q.pf); pierna(-3 * k, q.pn);
-  if (q.atras) { brazo(hN, q.n); cuerpo(); testa(); } else { cuerpo(); testa(); brazo(hN, q.n); }
+  if (q.atras) { brazo(hN, q.n); cuerpo(); testa(); } else { cuerpo(); testa(); empuna(); brazo(hN, q.n); }
   if (q.olla) {                                          // la olla del aceite, en las dos manos
     const h = [cue[0] + (q.n[0] + q.f[0]) / 2 + 5, cue[1] + (q.n[1] + q.f[1]) / 2], a = q.olla - 1, R = (x, y) => mas(h, x, y, a), fe = tonos('#6a7088');
     L.grupo([tramo(R(0, -2), R(0, 5), 9, 7.5, () => fe), tramo(R(-10, -4), R(10, -4), 1.6, 1.6, () => fe[2])]); if (q.olla < 1.5) L.grupo([tramo(R(-6, -6), R(6, -6), 1.6, 1.6, () => tonos('#f0b030'))]);
   }
   if (q.mic) { const h = [cue[0] + q.n[0], cue[1] + q.n[1]]; L.grupo([tramo([h[0] + 1, h[1] + 3], [h[0] - 2, h[1] - 4], 1.4, 1.6, () => [70, 66, 84])]); L.grupo([tramo([h[0] - 3, h[1] - 6], [h[0] - 3.4, h[1] - 7], 2.8, 2.8, () => tonos('#b9b6c6'))]); }
-  const c = document.createElement('canvas'); c.width = SW; c.height = SH; c.getContext('2d').putImageData(new ImageData(L.px, SW, SH), 0, 0); if (!q.gira) return c;
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH; c.punta = punta; c.getContext('2d').putImageData(new ImageData(L.px, SW, SH), 0, 0); if (!q.gira) return c;
   const e = document.createElement('canvas'); e.width = SW; e.height = SH; const g = e.getContext('2d'); g.translate(OX * 2, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return e;   // gira: de espaldas, en medio de un giro
 }

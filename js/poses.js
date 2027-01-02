@@ -47,6 +47,13 @@ const ANIM = {
   aceite: { g: 'ataque', k: [[9, { p: [-4, -33], l: -.16, n: [6, 12], f: [14, 11], pn: [-13, 0, 0], pf: [9, 0, 0], olla: 1 }], [3, { p: [6, -32], l: .3, n: [22, 2], f: [28, 0], pn: [-14, 0, .4], pf: [15, 0, 0], olla: 2.3 }], [16, { p: [6, -32], l: .3, n: [22, 2], f: [28, 0], pn: [-14, 0, .4], pf: [15, 0, 0], olla: 2.3 }], [8, {}]] },
   cotorra: { g: 'ataque', k: [[6, { ...AGACHA, n: [-10, 8], f: [18, 8] }], [3, { p: [0, -36], n: [-20, -12], f: [24, -12] }], [6, { p: [0, -36], n: [-20, 6], f: [24, 6] }], [4, {}]] },
   grillo: { g: 'ataque', k: [[7, { ...AGACHA, n: [-12, 6], f: [-8, 8] }], [3, { p: [2, -36], n: [-16, -10], f: [18, -14] }], [6, { p: [2, -36], n: [-16, -10], f: [18, -14] }], [4, {}]] },
+  // con armas. ar: para donde apunta lo que tiene en la mano
+  palazo: { g: 'ataque', k: [[6, { p: [-3, -34], l: -.14, n: [-4, -13], f: [13, 4], ar: -2.3 }], [3, { p: [4, -32], l: .24, n: [29, 2], f: [4, 7], s: 6, pn: [-14, 0, .4], ar: .06 }], [6, { p: [4, -32], l: .24, n: [29, 2], f: [4, 7], s: 6, pn: [-14, 0, .4], ar: .06 }], [10, { p: [1, -34], n: [12, 10], ar: -.9 }]] },
+  cuchillada: { g: 'ataque', k: [[6, { p: [-1, -33], l: .02, n: [-5, 7], f: [17, 2], ar: -.1 }], [2, { p: [6, -32], l: .24, n: [31, 1], f: [3, 6], s: 7, pn: [-14, 0, .4], ar: 0 }], [6, { p: [6, -32], l: .24, n: [31, 1], f: [3, 6], s: 7, pn: [-14, 0, .4], ar: 0 }], [12, { p: [1, -34], n: [10, 10], ar: -.4 }]] },
+  botellazo: { g: 'ataque', k: [[7, { p: [-6, -33], l: -.34, c: -.1, n: [-13, -12], f: [20, -3], pn: [-13, 0, 0], pf: [13, -5, -.3], ar: -2.5 }], [3, { p: [8, -32], l: .42, n: [28, -5], f: [-6, 10], s: 8, pn: [-16, 0, .6], pf: [17, 0, 0], ar: .1 }], [9, { p: [8, -31], l: .46, n: [22, 12], f: [-8, 10], s: 8, pn: [-16, 0, .6], pf: [17, 0, 0], ar: .6 }], [9, {}]] },
+  hondazo: { g: 'ataque', k: [[4, { p: [0, -34], l: 0, n: [27, 0], f: [22, 1], ar: 0, tira: .01 }], [9, { p: [-4, -34], l: -.14, n: [27, -1], f: [1, -1], pf: [12, 0, 0], ar: -.1, tira: 1 }], [3, { p: [-4, -34], l: -.14, n: [27, -1], f: [-1, -1], pf: [12, 0, 0], ar: -.1, tira: 1 }], [10, { p: [2, -34], l: .1, n: [27, 2], f: [6, -9], ar: .25, tira: 0 }], [8, { ar: 0, tira: 0 }]] },
+  glockazo: { g: 'ataque', k: [[7, { p: [1, -33], l: .06, n: [28, 1], f: [24, 3], ar: 0 }], [2, { p: [1, -33], l: .06, n: [28, 1], f: [24, 3], ar: 0 }], [2, { p: [-2, -34], l: -.1, n: [24, -7], f: [20, -5], c: -.08, ar: -.65 }], [6, { p: [-1, -34], l: -.04, n: [26, -3], f: [22, -1], ar: -.3 }], [2, { p: [-2, -34], l: -.1, n: [24, -7], f: [20, -5], c: -.08, ar: -.65 }], [6, { p: [-1, -34], l: -.04, n: [26, -3], f: [22, -1], ar: -.3 }], [2, { p: [-2, -34], l: -.1, n: [24, -7], f: [20, -5], c: -.08, ar: -.65 }], [6, { p: [-1, -34], l: -.04, n: [26, -3], f: [22, -1], ar: -.3 }], [10, { p: [0, -34], n: [23, 6], f: [17, 8], ar: .1 }]] },
+  escopetazo: { g: 'ataque', k: [[11, { p: [2, -32], l: .14, n: [13, 3], f: [28, 2], pn: [-14, 0, .2], pf: [14, 0, 0], ar: 0, bomba: 0 }], [3, { p: [-9, -33], l: -.3, c: -.15, n: [7, -2], f: [21, -8], pn: [-15, 0, .2], pf: [12, -3, -.2], ar: -.5, bomba: 0 }], [7, { p: [-6, -33], l: -.12, n: [10, 3], f: [23, -1], pn: [-15, 0, .2], ar: -.22, bomba: 0 }], [5, { p: [-3, -33], l: 0, n: [11, 7], f: [14, 7], ar: -.35, bomba: -7 }], [5, { p: [-2, -33], l: 0, n: [11, 7], f: [23, 3], ar: -.35, bomba: 0 }], [7, { n: [10, 11], f: [22, 7], ar: -.25, bomba: 0 }]] },
   mareado: { g: 'dolor', ciclo: 1, k: [[12, { p: [-2, -32], l: -.12, c: -.2, n: [4, 20], f: [12, 18] }], [12, { p: [1, -31], l: .1, c: .12, n: [6, 21], f: [13, 20] }], [12, { p: [2, -32], l: .24, c: .22, n: [9, 21], f: [15, 19] }], [12, { p: [0, -31], l: .06, c: 0, n: [6, 21], f: [13, 20] }]] },
   gana: { g: 'risa', ciclo: 1, k: [[12, { p: [0, -36], l: 0, n: [-8, -20], f: [14, -20], pn: [-7, 0, 0], pf: [7, 0, 0] }], [12, { p: [0, -34], l: 0, n: [-10, -14], f: [16, -14], pn: [-7, 0, 0], pf: [7, 0, 0] }]] },
   posa: { ciclo: 1, k: [[14, { p: [0, -36], l: 0, n: [-3, 22], f: [8, 21], pn: [-6, 0, 0], pf: [6, 0, 0] }], [14, { p: [0, -35.2], l: 0, n: [-3, 23], f: [8, 22], pn: [-6, 0, 0], pf: [6, 0, 0] }]] },
@@ -61,11 +68,12 @@ function poseEn(nombre, t) {
   for (const c in A) r[c] = Array.isArray(A[c]) ? A[c].map((v, j) => v + ((sig[c] ?? A[c])[j] - v) * e) : typeof A[c] === 'number' ? A[c] + ((sig[c] ?? A[c]) - A[c]) * e : A[c];
   return r;
 }
+const PORTA = new Set(['quieto', 'camina', 'corre', 'agacha', 'sube', 'cae', 'levanta']);   // aca los brazos se acomodan para que se vea el arma (porta, en js/armas.js)
 class Hoja {                                            // guarda los cuadros ya dibujados de un aspecto
   constructor(aspecto) { this.a = aspecto; this.c = new Map(); }
-  cuadro(anim, t, gesto) {
-    const A = ANIM[anim], q = Math.floor((A.ciclo ? t % A.dur : Math.min(t, A.dur)) / PASO), g = gesto || A.g || 'normal', k = anim + q + g;
-    let c = this.c.get(k); if (!c) this.c.set(k, c = dibujaPersona(this.a, poseEn(anim, q * PASO), g)); return c;
+  cuadro(anim, t, gesto, arma = '') {
+    const A = ANIM[anim], q = Math.floor((A.ciclo ? t % A.dur : Math.min(t, A.dur)) / PASO), g = gesto || A.g || 'normal', k = anim + q + g + arma;
+    let c = this.c.get(k); if (!c) { const p = poseEn(anim, q * PASO); this.c.set(k, c = dibujaPersona(this.a, arma && PORTA.has(anim) ? { ...p, ...ARMAS[arma].porta } : p, g, arma)); } return c;
   }
-  pon(g, anim, t, gesto, blanca) { const c = this.cuadro(anim, t, gesto); g.drawImage(blanca ? blanco(c) : c, -OX, -OY); }   // con los pies en el origen
+  pon(g, anim, t, gesto, blanca, arma) { const c = this.cuadro(anim, t, gesto, arma); g.drawImage(blanca ? blanco(c) : c, -OX, -OY); }   // con los pies en el origen
 }
