@@ -8,4 +8,4 @@ const FIREBASE = {
   appId: '1:923838029796:web:bf6c56018a324521e4f1f1',
 };
 // El boton de entrar con Google. Para prenderlo primero hay que habilitar Google en Firebase > Authentication y elegir un correo de contacto, que lo ven los jugadores.
-const CON_GOOGLE = false;
+const CON_GOOGLE = true;
