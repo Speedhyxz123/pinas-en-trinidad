@@ -1,9 +1,12 @@
 {
   "name": "pinas-en-trinidad-servidor",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": { "start": "node servidor.js" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "socket.io": "4.8.4" }
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "firebase-admin": "14.7.0",
+    "socket.io": "4.8.4"
+  }
 }

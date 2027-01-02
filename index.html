@@ -74,6 +74,22 @@ body.gira #gira{display:flex}
 #gira b,#gira span,#gira small{display:block;width:100%;margin-top:20px;text-align:center}
 #gira small{font-size:14px;color:#c9b8dc}
 @keyframes gira{0%,15%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+/* entrar a la cuenta: formulario de verdad, arriba del juego. Con el telefono parado tambien se puede usar */
+#cuenta{position:fixed;left:0;top:0;right:0;bottom:0;z-index:6;overflow:auto;touch-action:auto;display:flex;padding:12px;box-sizing:border-box;background:#16101e99;font:700 15px/1.4 ui-monospace,Consolas,monospace;color:#fff}
+#cuenta[hidden],#cuenta [hidden]{display:none!important}
+#cuenta form{position:relative;margin:auto;width:100%;max-width:400px;box-sizing:border-box;padding:16px 18px;background:#33234a;border:4px solid #16101e;box-shadow:0 0 0 3px #f0e9da}
+#cuenta h1{margin:0 0 10px;padding-left:92px;text-align:right;font-size:19px;line-height:1.25;color:#ffd23f;text-shadow:0 2px #16101e}
+#cuenta p{margin:0 0 10px;font-weight:400;color:#d9cbe6}#cuenta p:empty{display:none}
+#cuenta p[data-k=mal]{font-weight:700;color:#ffa78f}#cuenta p.bien{color:#8fe08a}
+#cuenta label{display:block;margin:0 0 10px;color:#f0e9da}
+#cuenta input{display:block;width:100%;height:42px;margin-top:3px;box-sizing:border-box;padding:0 10px;font:16px ui-monospace,Consolas,monospace;color:#fff;background:#1e1430;border:3px solid #8a7a98;border-radius:0;outline:0;user-select:text;-webkit-user-select:text}
+#cuenta [data-k=nombre] input{text-transform:uppercase}
+#cuenta input:focus{border-color:#ffd23f}
+#cuenta button{display:block;width:100%;min-height:42px;margin:0 0 8px;padding:6px 10px;box-sizing:border-box;font:inherit;color:#fff;background:#5a4a78;border:3px solid #16101e;border-radius:0;cursor:pointer;box-shadow:inset 0 -4px #0004,inset 0 3px #fff3}
+#cuenta button:active{transform:translateY(2px)}#cuenta button:focus-visible{outline:3px solid #ffd23f}
+#cuenta [type=submit]{background:#c9343a}#cuenta .google{background:#3f68b8}
+#cuenta [data-k=cierra]{position:absolute;left:14px;top:12px;width:auto;min-height:34px;font-size:13px}
+#cuenta button:disabled{opacity:.55;cursor:wait}
 @media(prefers-reduced-motion:reduce){#gira i{animation:none;transform:rotate(-90deg)}}
 </style>
 </head>
@@ -107,9 +123,13 @@ body.gira #gira{display:flex}
 <script src="js/controles.js"></script>
 <script src="js/socket.io.min.js"></script>
 <script src="js/red.js"></script>
+<script src="js/config.js"></script>
+<script src="js/cuenta.js"></script>
+<script src="js/rangos.js"></script>
 <script src="js/movimientos.js"></script>
 <script src="js/modos.js"></script>
 <script src="js/torneo.js"></script>
+<script src="js/ranked.js"></script>
 <script src="js/juego.js"></script>
 </body>
 </html>

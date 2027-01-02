@@ -1,0 +1,8 @@
+{
+  "indexes": [
+    { "collectionGroup": "users", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "clasificado", "order": "ASCENDING" }, { "fieldPath": "elo", "order": "DESCENDING" }] },
+    { "collectionGroup": "matches", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "player1Uid", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] },
+    { "collectionGroup": "matches", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "player2Uid", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": []
+}

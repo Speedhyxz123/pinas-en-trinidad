@@ -84,7 +84,9 @@ function vibra(lado, fuerte) {
 
 /* lectura de cada paso: C para pelear, M para los menus */
 const abajo = new Set(), toques = new Set();             // toques: lo apretado desde el ultimo paso, asi no se pierde uno muy corto
+const escribiendo = e => e.target?.closest?.('#cuenta');   // en el formulario de la cuenta las teclas son del formulario
 addEventListener('keydown', e => {
+  if (escribiendo(e)) return;
   if ((P === pNombre || P === pOnline) && P.tecla(e)) { Sonido.prende(); e.preventDefault(); return; }
   Sonido.prende(); if (/^(Arrow|Space|Tab|Alt|Backspace)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   if (e.key.length === 1 && e.key !== ' ') memoria.nombres[e.code] = e.key.toUpperCase();

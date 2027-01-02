@@ -1,4 +1,4 @@
-# Servidor del modo online en Render (solo las salas; el juego sigue en GitHub Pages)
+# Servidor del modo online en Render (salas, torneos, cuentas y ranked; el juego sigue en GitHub Pages)
 services:
   - type: web
     runtime: node
@@ -12,3 +12,6 @@ services:
     buildFilter:
       paths:
         - servidor/**
+    envVars:
+      - key: FIREBASE_SERVICE_ACCOUNT # la clave privada: se pega a mano en Render, nunca aca
+        sync: false
